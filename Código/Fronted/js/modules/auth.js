@@ -153,19 +153,42 @@ AplicacionSkyHelp.prototype.actualizarRequisitosContrasena = function(valor) {
     });
 };
 
-// Abre la pestaña de recuperación desde el enlace "¿Olvidaste tu contraseña?".
+// Abre la VISTA de recuperación desde el enlace "¿Olvidaste tu contraseña?".
+// Es una vista independiente (no una pestaña del login).
 AplicacionSkyHelp.prototype.irARecuperar = function(evento) {
     if (evento) evento.preventDefault();
-    this.cambiarPestana('recuperar');
-    this.mostrarFormularioSolicitud();
-    const input = document.getElementById('correo-recuperacion');
-    if (input) setTimeout(() => input.focus(), 60);
+    // Sin token en la URL siempre empezamos por el paso 1 (pedir correo).
+    if (!this.tokenRecuperacion) this.mostrarFormularioSolicitud();
+    this.mostrarVista('recuperar');
+    this._actualizarTextosRecuperar();
+    const input = this.tokenRecuperacion
+        ? document.getElementById('nueva-contrasena')
+        : document.getElementById('correo-recuperacion');
+    if (input) setTimeout(() => input.focus(), 80);
 };
 
-// Vuelve a la pestaña de login.
+// Vuelve a la vista de login (y limpia el token si venia de un enlace).
 AplicacionSkyHelp.prototype.volverALogin = function(evento) {
     if (evento) evento.preventDefault();
+    this.tokenRecuperacion = null;
+    this.mostrarFormularioSolicitud();
+    this.mostrarVista('login');
     this.cambiarPestana('login');
+    try { window.history.replaceState({}, '', window.location.pathname); } catch (e) { /* noop */ }
+};
+
+// Ajusta titulo/subtitulo segun el paso en el que este el usuario.
+AplicacionSkyHelp.prototype._actualizarTextosRecuperar = function() {
+    const titulo = document.getElementById('titulo-recuperar');
+    const subtitulo = document.getElementById('subtitulo-recuperar');
+    if (!titulo || !subtitulo) return;
+    if (this.tokenRecuperacion) {
+        titulo.textContent = 'Define tu nueva contraseña';
+        subtitulo.textContent = 'Tu nueva contraseña debe cumplir los requisitos de seguridad';
+    } else {
+        titulo.textContent = 'Recupera tu cuenta';
+        subtitulo.textContent = 'Ingresa tu correo y te enviaremos un enlace para restablecer tu contraseña';
+    }
 };
 
 // Muestra el paso 1 (pedir correo) y oculta el paso 2 (nueva contraseña).
@@ -245,7 +268,7 @@ AplicacionSkyHelp.prototype.manejarRestablecerContrasena = async function(evento
         this.actualizarRequisitosContrasena('');
 
         this.mostrarFormularioSolicitud();
-        this.cambiarPestana('login');
+        this.volverALogin();
     } catch (error) {
         this.ocultarCarga();
         this.mostrarToast('Error: ' + error.message, 'error');
@@ -259,8 +282,8 @@ AplicacionSkyHelp.prototype.detectarTokenRecuperacion = function() {
     if (!token) return false;
 
     this.tokenRecuperacion = token;
-    this.mostrarVista('login');
-    this.cambiarPestana('recuperar');
+    this.mostrarVista('recuperar');
+    this._actualizarTextosRecuperar();
     this.mostrarFormularioRestablecer();
 
     const input = document.getElementById('nueva-contrasena');
