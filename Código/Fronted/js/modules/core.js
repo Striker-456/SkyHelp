@@ -15,6 +15,7 @@ class AplicacionSkyHelp {
         // Restaurar tema guardado
         if (localStorage.getItem('skyhelp-tema') === 'oscuro') {
             document.body.classList.add('modo-oscuro');
+            this.aplicarTemaALogos(true);
         }
         // Manejar navegación con flechas del navegador
         window.addEventListener('popstate', (e) => {
@@ -129,9 +130,20 @@ class AplicacionSkyHelp {
     }
 }
 
+AplicacionSkyHelp.prototype.aplicarTemaALogos = function(oscuro) {
+    // Intercambia el logo entre JPG (fondo blanco) y PNG transparente
+    // segun el tema activo dentro de la app.
+    const sufijo = oscuro ? 'logo-transparente.png' : 'logo.jpg';
+    document.querySelectorAll('img.logo-img-clara').forEach(img => {
+        const destino = img.getAttribute('src').replace(/logo-transparente\.png|logo\.jpg/, sufijo);
+        if (destino !== img.getAttribute('src')) img.setAttribute('src', destino);
+    });
+};
+
 AplicacionSkyHelp.prototype.alternarModoOscuro = function() {
     const oscuro = document.body.classList.toggle('modo-oscuro');
     localStorage.setItem('skyhelp-tema', oscuro ? 'oscuro' : 'claro');
     document.querySelectorAll('.icono-luna').forEach(el => el.style.display = oscuro ? 'none' : '');
     document.querySelectorAll('.icono-sol').forEach(el => el.style.display = oscuro ? '' : 'none');
+    this.aplicarTemaALogos(oscuro);
 };

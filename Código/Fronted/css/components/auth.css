@@ -457,3 +457,113 @@ body.modo-oscuro .logo-icono {
   background: transparent;
   box-shadow: none;
 }
+
+
+/* ============================================================
+   MODO OSCURO - Login y Registro (pantallas de autenticacion)
+   Se aplica a #pagina-login, que cubre las pestanas Login y Registro.
+   ============================================================ */
+
+body.modo-oscuro #pagina-login .contenedor-login {
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b2e 100%);
+}
+
+body.modo-oscuro #pagina-login .tarjeta-login {
+  background: rgba(30, 41, 59, 0.96);
+  border-color: #334155;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* Pestanas */
+body.modo-oscuro #pagina-login .pestanas {
+  background: #0f172a;
+}
+
+body.modo-oscuro #pagina-login .pestana {
+  color: #94a3b8;
+}
+
+body.modo-oscuro #pagina-login .pestana.activa {
+  background: #334155;
+  color: #fca5a5;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Titulos de cada formulario */
+body.modo-oscuro #pagina-login .encabezado-formulario h2 {
+  color: #f8fafc;
+}
+
+body.modo-oscuro #pagina-login .encabezado-formulario p {
+  color: #94a3b8;
+}
+
+/* Inputs (refuerzo, por si darkmode.css no carga despues) */
+body.modo-oscuro #pagina-login .grupo-formulario input,
+body.modo-oscuro #pagina-login .grupo-formulario select,
+body.modo-oscuro #pagina-login .grupo-formulario textarea {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+body.modo-oscuro #pagina-login .grupo-formulario input::placeholder {
+  color: #64748b;
+}
+
+body.modo-oscuro #pagina-login .grupo-formulario label {
+  color: #cbd5e1;
+}
+
+body.modo-oscuro #pagina-login .alternar-contrasena {
+  color: #94a3b8;
+}
+
+body.modo-oscuro #pagina-login .alternar-contrasena:hover {
+  color: #f1f5f9;
+}
+
+/* Pie: recordarme, enlaces y terminos */
+body.modo-oscuro #pagina-login .etiqueta-checkbox {
+  color: #cbd5e1;
+}
+
+body.modo-oscuro #pagina-login .pie-formulario .enlace {
+  color: #fca5a5;
+}
+
+body.modo-oscuro #pagina-login .pie-formulario .enlace:hover {
+  color: #fecaca;
+}
+
+/* Boton atras */
+body.modo-oscuro #pagina-login .btn-atras {
+  color: #cbd5e1;
+  background: #1e293b;
+  border-color: #334155;
+}
+
+body.modo-oscuro #pagina-login .btn-atras:hover {
+  background: #334155;
+  color: #ffffff;
+}
+
+/* Texto del logo en oscuro */
+body.modo-oscuro #pagina-login .logo-texto {
+  background: linear-gradient(135deg, #f87171 0%, #f472b6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+
+/* ============================================================
+   LOGO Y MODO OSCURO
+   El <picture> solo cambia por prefers-color-scheme (tema del SO).
+   Cuando el usuario activa el tema oscuro DENTRO de la app, se
+   fuerza el logo transparente para que no quede el recuadro blanco
+   del JPG sobre el fondo oscuro.
+   ============================================================ */
+
+/* Marca estable; el intercambio de src se hace desde core.js (aplicarTemaALogos)
+   porque content:url() sobre <img> no es consistente entre navegadores. */
