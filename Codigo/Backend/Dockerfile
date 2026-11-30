@@ -1,4 +1,4 @@
-# API de SkyHelp (.NET 8). Se construye desde docker-compose (carpeta Código).
+# API de SkyHelp (.NET 8). Se construye desde docker-compose (carpeta Codigo).
 
 # ---------- Compilación ----------
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build

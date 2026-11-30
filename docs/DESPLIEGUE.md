@@ -65,7 +65,7 @@ en despertarlo. Los contadores del límite de solicitudes (429) se reinician al 
 
    | Campo | Valor |
    |---|---|
-   | Root Directory | `Código/Frontend` |
+   | Root Directory | `Codigo/Frontend` |
    | Framework Preset | **Other** |
    | Build / Output / Install | dejarlos por defecto (los define `vercel.json`) |
    | Variable de entorno `SKYHELP_API_URL` | `https://skyhelp-api.onrender.com` (la URL de Render, sin `/` final) |
@@ -89,7 +89,7 @@ Session pooler → URI). PowerShell:
 
 ```powershell
 $env:PGPASSWORD = "TU_CLAVE"
-& "C:\Program Files\PostgreSQL\18\bin\psql.exe" "host=aws-0-us-east-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.abcdefghijklmnop sslmode=require" -f "Código\Herramientas\DatosDemo.sql"
+& "C:\Program Files\PostgreSQL\18\bin\psql.exe" "host=aws-0-us-east-1.pooler.supabase.com port=5432 dbname=postgres user=postgres.abcdefghijklmnop sslmode=require" -f "Codigo\Herramientas\DatosDemo.sql"
 Remove-Item Env:PGPASSWORD
 ```
 

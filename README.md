@@ -7,24 +7,24 @@ https://sky-help-fronted.vercel.app/#tickets
 ## Estructura del repositorio
 
 ```
-Código/
+Codigo/
 ├── Backend/     API .NET 8 (Controllers → Services/Repositories → DTOs, EF Core + PostgreSQL)
 ├── Frontend/    Frontend vanilla JS (sin build step), un módulo por dominio en js/modules/
 ├── docker-compose.yml
 └── .env.example
 
 docs/design-reference/H1/   Referencia de diseño (prototipo Figma Make) — proyecto Vite/React
-                             aparte, no se compila ni se importa desde Código/.
+                             aparte, no se compila ni se importa desde Codigo/.
 ```
 
-Ver `Código/Frontend/README.md` para el detalle del frontend.
+Ver `Codigo/Frontend/README.md` para el detalle del frontend.
 
 ## Levantar el proyecto en local
 
 ### Backend (API)
 
 ```bash
-cd Código/Backend
+cd Codigo/Backend
 dotnet user-secrets set "Jwt:Key" "<clave-de-al-menos-32-caracteres>"
 dotnet user-secrets set "Jwt:Issuer" "SkyHelp"
 dotnet user-secrets set "Jwt:Audience" "SkyHelpClientes"
@@ -41,14 +41,14 @@ puede crear sin ser superusuario). Admin inicial del seed: `admin@skyhelp.com`.
 La API queda en `http://localhost:5191` y sirve también el frontend en esa misma dirección
 (Swagger solo en entorno de desarrollo).
 
-Datos de demostración (opcional): `psql -d skyhelp -f Código/Herramientas/DatosDemo.sql`.
+Datos de demostración (opcional): `psql -d skyhelp -f Codigo/Herramientas/DatosDemo.sql`.
 
 ### Frontend
 
 Es HTML/CSS/JS estático, sin paso de compilación. Basta con servirlo con cualquier servidor estático:
 
 ```bash
-cd Código/Frontend
+cd Codigo/Frontend
 npx http-server -p 5500
 ```
 
@@ -58,7 +58,7 @@ estático aparte (puertos 5500, 5501, 3000, 27580) apunta a `http://localhost:51
 ### Con Docker
 
 ```bash
-cd Código
+cd Codigo
 cp .env.example .env              # completar POSTGRES_PASSWORD y JWT_KEY (y SMTP si se quiere correo)
 docker compose up -d --build      # -> http://localhost:8080
 docker compose --profile demo run --rm demo   # opcional: carga los datos de demostración
@@ -77,7 +77,7 @@ y se la pasa a la API, que solo confía en la red interna de Docker (`SUBRED_DOC
 ### En la nube (Supabase + Render + Vercel)
 
 Base de datos en Supabase, API en Render (`render.yaml`) y frontend en Vercel
-(`Código/Frontend/vercel.json`). Guía paso a paso: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
+(`Codigo/Frontend/vercel.json`). Guía paso a paso: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
 
 ## Arquitectura
 

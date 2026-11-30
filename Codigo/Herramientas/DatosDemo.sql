@@ -5,7 +5,7 @@
 --  técnicos, domiciliarios y clientes), ~1500 tickets con su avance por etapas,
 --  diagnósticos, entregas a domicilio y el historial de auditoría.
 --
---  Uso (desde la carpeta Código/Herramientas):
+--  Uso (desde la carpeta Codigo/Herramientas):
 --      psql -h localhost -p 5433 -U postgres -d skyhelp -f DatosDemo.sql
 --
 --  Se puede ejecutar varias veces: primero borra los datos de demo anteriores

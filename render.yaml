@@ -8,8 +8,8 @@ services:
     plan: free
     # Elegir la misma zona que el proyecto de Supabase (East US / North Virginia).
     region: virginia
-    dockerfilePath: ./Código/Backend/Dockerfile
-    dockerContext: ./Código/Backend
+    dockerfilePath: ./Codigo/Backend/Dockerfile
+    dockerContext: ./Codigo/Backend
     healthCheckPath: /salud
     autoDeploy: true
     envVars:
