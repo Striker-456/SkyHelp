@@ -74,6 +74,11 @@ docker compose --profile demo run --rm demo   # opcional: carga los datos de dem
 IP real de los usuarios: nginx acepta `CF-Connecting-IP` solo si la conexión viene de Cloudflare
 y se la pasa a la API, que solo confía en la red interna de Docker (`SUBRED_DOCKER`).
 
+### En la nube (Supabase + Render + Vercel)
+
+Base de datos en Supabase, API en Render (`render.yaml`) y frontend en Vercel
+(`Código/Frontend/vercel.json`). Guía paso a paso: [`docs/DESPLIEGUE.md`](docs/DESPLIEGUE.md).
+
 ## Arquitectura
 
 - **Backend**: capa `Services/` (con sus `DTOs/`) solo donde ya existía lógica de negocio que lo justificaba (Auditorías, Reportes, Estadísticas, Pedidos); el resto de controladores llama a `Repositories/` directamente. `Authorization/` define los roles canónicos (`RoleNames`) y el mapeo desde los nombres de rol en base de datos. `Context/InyeccionDependencias.cs` centraliza el registro de dependencias.

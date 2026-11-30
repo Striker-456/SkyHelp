@@ -1,0 +1,49 @@
+# Blueprint de Render para la API de SkyHelp (Render → New → Blueprint → este repositorio).
+# La base de datos está en Supabase y el frontend en Vercel: ver docs/DESPLIEGUE.md.
+# Las variables con "sync: false" se piden en el panel al crear el Blueprint (no se versionan).
+services:
+  - type: web
+    name: skyhelp-api
+    runtime: docker
+    plan: free
+    # Elegir la misma zona que el proyecto de Supabase (East US / North Virginia).
+    region: virginia
+    dockerfilePath: ./Código/Backend/Dockerfile
+    dockerContext: ./Código/Backend
+    healthCheckPath: /salud
+    autoDeploy: true
+    envVars:
+      # Supabase → Connect → "Session pooler" (IPv4, puerto 5432), en formato Npgsql:
+      # Host=aws-0-<region>.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.<ref>;Password=<clave>;SSL Mode=Require;Maximum Pool Size=10
+      - key: ConnectionStrings__SQL
+        sync: false
+      # Clave de firma de los JWT: Render genera una aleatoria.
+      - key: Jwt__Key
+        generateValue: true
+      - key: Jwt__Issuer
+        value: SkyHelp
+      - key: Jwt__Audience
+        value: SkyHelpClientes
+      # URL del frontend en Vercel, p. ej. https://skyhelp.vercel.app (CORS y enlace de recuperación).
+      - key: Cors__OrigenesPermitidos__0
+        sync: false
+      - key: Email__UrlBaseFrontend
+        sync: false
+      # Render tiene Cloudflare delante; la conexión llega desde su proxy interno (IP privada).
+      - key: Seguridad__ConfiarEnRedesPrivadas
+        value: "true"
+      # Correo para la recuperación de contraseña (Gmail: smtp.gmail.com, 587, contraseña de aplicación).
+      - key: Email__Host
+        sync: false
+      - key: Email__Port
+        value: "587"
+      - key: Email__UseSsl
+        value: "true"
+      - key: Email__Usuario
+        sync: false
+      - key: Email__Contrasena
+        sync: false
+      - key: Email__RemitenteCorreo
+        sync: false
+      - key: Email__RemitenteNombre
+        value: SkyHelp
