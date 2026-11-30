@@ -62,4 +62,10 @@
 /* Gestión de usuarios (pestañas Usuarios / Eliminados) */
 @import url('components/usuarios.css');
 
+/* Paginador y barras de filtros de las tablas */
+@import url('components/paginador.css');
+
+/* Logs del sistema */
+@import url('components/logs.css');
+
 @import url('components/darkmode.css');

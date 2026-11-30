@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using SkyHelp.Context;
+using SkyHelp.SeguridadRed;
 using Microsoft.OpenApi.Models;
 using System.Security.Cryptography.Xml;
 using System.Text;
@@ -19,10 +20,20 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Configuration
     .SetBasePath(AppContext.BaseDirectory)
     .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true)
-    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
-    .AddEnvironmentVariables();
+    .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true);
+// Volver a agregar los user-secrets después de los JSON: si no, los valores de ejemplo de
+// appsettings.Development.json (p. ej. Email:Host vacío) pisan los secretos configurados.
+if (builder.Environment.IsDevelopment())
+    builder.Configuration.AddUserSecrets(typeof(Program).Assembly, optional: true);
+builder.Configuration.AddEnvironmentVariables();
 
 builder.Services.AddExternal(builder.Configuration);
+
+// Logs del sistema en la base de datos (apartado "Logs" del administrador).
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<SkyHelp.Logging.ColaLogs>();
+builder.Services.AddSingleton<ILoggerProvider, SkyHelp.Logging.BaseDatosLoggerProvider>();
+builder.Services.AddHostedService<SkyHelp.Logging.EscritorLogsService>();
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
@@ -76,20 +87,9 @@ builder.Services.AddCors(options =>
             .AllowAnyHeader());
 });
 
-builder.Services.AddRateLimiter(options =>
-{
-    // Frena fuerza bruta de login y spam de registro de cuentas.
-    // Partición por IP: un cliente abusivo no debe agotar la cuota de los demás.
-    options.AddPolicy("auth", httpContext => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
-        partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "sin-ip",
-        factory: _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
-        {
-            PermitLimit = 10,
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0
-        }));
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-});
+// IP real del cliente (detrás de Cloudflare) y límites de solicitudes (429). Ver carpeta Seguridad.
+builder.Services.AddIpRealCloudflare(builder.Configuration);
+builder.Services.AddLimitesSolicitudes(builder.Configuration);
 
 var jwtKey = builder.Configuration["Jwt:Key"];
 var jwtIssuer = builder.Configuration["Jwt:Issuer"];
@@ -144,22 +144,19 @@ builder.Services.AddAuthentication(x =>
 
 var app = builder.Build();
 
-// Opcional (activado en docker-compose): aplica las migraciones pendientes al arrancar.
-if (app.Configuration.GetValue<bool>("Database:MigrarAlIniciar"))
-{
-    using var scope = app.Services.CreateScope();
-    scope.ServiceProvider.GetRequiredService<SkyHelpContext>().Database.Migrate();
-}
-
-// Aplica migraciones pendientes al arrancar. Necesario para contenedores (docker-compose): un
-// SQL Server recién levantado no tiene la base SkyHelp ni sus tablas hasta que algo las crea, y
-// aquí no hay un paso separado que corra `dotnet ef database update`. Migrate() es seguro de
-// llamar siempre: no hace nada si ya está al día.
+// Aplica las migraciones pendientes al arrancar. En Docker, el PostgreSQL recién creado no
+// tiene tablas hasta que algo las crea, y no hay un paso aparte que corra
+// `dotnet ef database update`. Migrate() no hace nada si la base ya está al día.
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<SkyHelp.Context.SkyHelpContext>();
     db.Database.Migrate();
 }
+
+// Primero de todo: reemplaza la IP de la conexión por la del visitante (CF-Connecting-IP)
+// solo si la petición llegó desde Cloudflare. Todo lo que sigue (logs, auditoría, límites) ya
+// ve la IP real.
+app.UseForwardedHeaders();
 
 // Red de seguridad: cualquier excepción no controlada por un try/catch local
 // (o que se les escape) termina aquí en vez de tumbar la respuesta sin registro.
@@ -189,13 +186,20 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
+// En Docker el HTTPS lo terminan nginx/Cloudflare; el contenedor solo habla HTTP interno.
+if (!app.Configuration.GetValue<bool>("DOTNET_RUNNING_IN_CONTAINER"))
+    app.UseHttpsRedirection();
 
 app.UseCors("AllowSpecificOrigin");
 
-app.UseRateLimiter();
+// Antes del limitador: así también quedan registradas las peticiones rechazadas (429).
+app.UseMiddleware<SkyHelp.Logging.RegistroPeticionesMiddleware>();
+// Antes del limitador: identifica el correo de login/recuperación/registro aunque se rechace con 429.
+app.UseMiddleware<SkyHelp.Logging.IdentificarIntentoMiddleware>();
 
 app.UseAuthentication();
+// Después de autenticar: el límite global se cuenta por usuario cuando hay sesión.
+app.UseRateLimiter();
 app.Use(async (context, next) =>
 {
     await next();
@@ -226,6 +230,14 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+// Comprobación de salud (Docker, balanceadores): 200 si la API responde y llega a la base.
+// Fuera de /api: no cuenta para el límite de solicitudes ni llena la tabla de Logs.
+app.MapGet("/salud", async (SkyHelpContext db, CancellationToken ct) =>
+        await db.Database.CanConnectAsync(ct)
+            ? Results.Ok(new { estado = "ok" })
+            : Results.Json(new { estado = "sin base de datos" }, statusCode: StatusCodes.Status503ServiceUnavailable))
+   .AllowAnonymous();
+
 // Servir el frontend DESPUÉS de los controladores API
 var frontendPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Frontend"));
 if (Directory.Exists(frontendPath))
@@ -233,7 +245,10 @@ if (Directory.Exists(frontendPath))
     app.UseStaticFiles(new StaticFileOptions
     {
         FileProvider = new PhysicalFileProvider(frontendPath),
-        RequestPath = ""
+        RequestPath = "",
+        // Sin esto el navegador reutiliza JS/CSS viejos tras una actualización. "no-cache" no
+        // impide guardarlos: obliga a preguntar si cambiaron (si no, el servidor responde 304).
+        OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "no-cache"
     });
     app.MapFallback(async context =>
     {
@@ -243,8 +258,16 @@ if (Directory.Exists(frontendPath))
             return;
         }
         context.Response.ContentType = "text/html";
+        context.Response.Headers.CacheControl = "no-cache";
         await context.Response.SendFileAsync(Path.Combine(frontendPath, "index.html"));
     });
 }
+
+app.Lifetime.ApplicationStarted.Register(() =>
+    app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("SkyHelp.Servidor")
+        .LogInformation("Servidor SkyHelp iniciado ({Entorno}).", app.Environment.EnvironmentName));
+app.Lifetime.ApplicationStopping.Register(() =>
+    app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("SkyHelp.Servidor")
+        .LogInformation("Servidor SkyHelp detenido."));
 
 app.Run();

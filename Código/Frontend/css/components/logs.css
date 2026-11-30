@@ -1,0 +1,77 @@
+/* Logs del sistema */
+.logs-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.logs-resumen-tarjeta {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem;
+}
+
+.logs-resumen-icono {
+  width: 44px;
+  height: 44px;
+  border-radius: 0.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 800;
+  font-size: 1.125rem;
+  flex-shrink: 0;
+}
+
+.logs-resumen-titulo { font-size: 0.8125rem; color: var(--gris-500); }
+.logs-resumen-valor { font-size: 1.5rem; font-weight: 800; color: var(--gris-900); }
+
+.barra-filtros input[type="date"] {
+  padding: 0.875rem 1rem;
+  border: 2px solid var(--gris-200);
+  border-radius: 0.75rem;
+  font-size: 0.9375rem;
+  background: white;
+}
+
+.tabla-logs .logs-mensaje {
+  font-size: 0.875rem;
+  color: var(--gris-700);
+  max-width: 460px;
+  word-break: break-word;
+}
+
+.logs-duracion {
+  display: inline-block;
+  margin-left: 0.375rem;
+  padding: 0.0625rem 0.5rem;
+  border-radius: 999px;
+  background: var(--gris-100);
+  color: var(--gris-500);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.logs-duracion.lenta { background: #ede9fe; color: #5b21b6; font-weight: 600; }
+
+.logs-excepcion {
+  max-height: 320px;
+  overflow: auto;
+  padding: 0.875rem;
+  border-radius: 0.625rem;
+  background: #0f172a;
+  color: #fca5a5;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* Modo oscuro */
+body.modo-oscuro .logs-resumen-valor { color: #f1f5f9; }
+body.modo-oscuro .logs-resumen-titulo { color: #94a3b8; }
+body.modo-oscuro .tabla-logs .logs-mensaje { color: #cbd5e1; }
+body.modo-oscuro .logs-duracion { background: #334155; color: #cbd5e1; }
+body.modo-oscuro .logs-duracion.lenta { background: #4c1d95; color: #ede9fe; }
+body.modo-oscuro .barra-filtros input[type="date"] { background: #334155; border-color: #475569; color: #f1f5f9; color-scheme: dark; }
+body.modo-oscuro .insignia-gris { background: #334155; color: #cbd5e1; }

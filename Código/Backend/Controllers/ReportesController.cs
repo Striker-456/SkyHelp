@@ -38,7 +38,6 @@ namespace SkyHelp.Controllers
             return Guid.TryParse(idStr, out var id) ? id : Guid.Empty;
         }
 
-        private string? ObtenerIp() => HttpContext.Connection.RemoteIpAddress?.ToString();
 
         // Genera un reporte real (agregación de datos) a partir de un tipo + filtros.
         [HttpPost("GenerarReporte")]
@@ -52,7 +51,7 @@ namespace SkyHelp.Controllers
                 var idActor = ObtenerIdActor();
                 var reporte = await _reportesService.GenerarAsync(request, idActor);
                 await _auditoriaService.RegistrarAsync(idActor, "Crear", "Reportes", reporte.IdReporte,
-                    $"{reporte.Titulo} generado ({reporte.Filas.Count} registros).", ObtenerIp());
+                    $"{reporte.Titulo} generado ({reporte.Filas.Count} registros).");
                 return Ok(reporte);
             }
             catch (ArgumentException ex)

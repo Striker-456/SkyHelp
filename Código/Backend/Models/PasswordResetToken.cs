@@ -36,9 +36,10 @@ namespace SkyHelp.Models
 
         public DateTime? FechaUso { get; set; }
 
-        /// <summary>Dirección IP que solicitó el restablecimiento (trazabilidad / auditoría).</summary>
+        /// <summary>IP real de quien pidió el enlace (para investigar solicitudes abusivas).</summary>
         [StringLength(45)]
         public string? SolicitadoDesdeIp { get; set; }
+
 
         [JsonIgnore]
         public virtual Usuarios? Usuario { get; set; }

@@ -33,7 +33,6 @@ namespace SkyHelp.Controllers
             _auditoriaService = auditoriaService;
         }
 
-        private string? ObtenerIp() => HttpContext.Connection.RemoteIpAddress?.ToString();
 
         private Guid ObtenerIdActor()
         {
@@ -162,7 +161,7 @@ namespace SkyHelp.Controllers
                 if (!resultado)
                     return BadRequest("No se pudo crear el ticket.");
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Crear", "Tickets", ticket.IdTicket,
-                    $"Ticket #{ticket.NumeroTicket} creado.", ObtenerIp());
+                    $"Ticket #{ticket.NumeroTicket} creado.");
                 return Ok("Ticket creado exitosamente.");
             }
             catch (Exception)
@@ -194,7 +193,7 @@ namespace SkyHelp.Controllers
                     return StatusCode(StatusCodes.Status500InternalServerError, "No se pudo actualizar el domiciliario del ticket.");
 
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Actualizar", "Tickets", request.IdTicket,
-                    "Domiciliario del ticket actualizado.", ObtenerIp());
+                    "Domiciliario del ticket actualizado.");
                 return Ok("Domiciliario del ticket actualizado exitosamente.");
             }
             catch (Exception ex)
@@ -229,7 +228,7 @@ namespace SkyHelp.Controllers
                     return StatusCode(StatusCodes.Status500InternalServerError, "No se pudo actualizar el estado del ticket.");
 
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Actualizar", "Tickets", request.IdTicket,
-                    "Estado del ticket actualizado.", ObtenerIp());
+                    "Estado del ticket actualizado.");
                 return Ok("Estado del ticket actualizado exitosamente.");
             }
             catch (Exception ex)
@@ -264,7 +263,7 @@ namespace SkyHelp.Controllers
                     return StatusCode(StatusCodes.Status500InternalServerError, "No se pudo asignar el técnico.");
 
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Actualizar", "Tickets", request.IdTicket,
-                    $"Técnico asignado al ticket #{ticket.NumeroTicket}.", ObtenerIp());
+                    $"Técnico asignado al ticket #{ticket.NumeroTicket}.");
                 return Ok("Técnico asignado exitosamente.");
             }
             catch (Exception)
@@ -307,7 +306,7 @@ namespace SkyHelp.Controllers
                 });
 
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Actualizar", "Tickets", request.IdTicket,
-                    $"Diagnóstico iniciado para el ticket #{ticket.NumeroTicket}.", ObtenerIp());
+                    $"Diagnóstico iniciado para el ticket #{ticket.NumeroTicket}.");
                 return Ok("Diagnóstico iniciado exitosamente.");
             }
             catch (Exception)
@@ -342,7 +341,7 @@ namespace SkyHelp.Controllers
                     return StatusCode(StatusCodes.Status500InternalServerError, "No se pudo registrar el diagnóstico.");
 
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Actualizar", "Tickets", request.IdTicket,
-                    $"Diagnóstico registrado para el ticket #{ticket.NumeroTicket}.", ObtenerIp());
+                    $"Diagnóstico registrado para el ticket #{ticket.NumeroTicket}.");
                 return Ok("Diagnóstico registrado exitosamente.");
             }
             catch (Exception)
@@ -412,7 +411,7 @@ namespace SkyHelp.Controllers
                     return StatusCode(StatusCodes.Status500InternalServerError, "No se pudo actualizar el progreso.");
 
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Actualizar", "Tickets", request.IdTicket,
-                    $"Progreso del ticket #{ticket.NumeroTicket} actualizado a {request.Porcentaje}% ({request.Etapa}).", ObtenerIp());
+                    $"Progreso del ticket #{ticket.NumeroTicket} actualizado a {request.Porcentaje}% ({request.Etapa}).");
                 return Ok("Progreso actualizado exitosamente.");
             }
             catch (Exception)
@@ -464,7 +463,7 @@ namespace SkyHelp.Controllers
                     return StatusCode(StatusCodes.Status500InternalServerError, "No se pudo registrar el progreso final.");
 
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Actualizar", "Tickets", request.IdTicket,
-                    $"Diagnóstico finalizado para el ticket #{ticket.NumeroTicket} (100%).", ObtenerIp());
+                    $"Diagnóstico finalizado para el ticket #{ticket.NumeroTicket} (100%).");
                 return Ok("Diagnóstico finalizado exitosamente.");
             }
             catch (Exception)
@@ -499,7 +498,7 @@ namespace SkyHelp.Controllers
                     return StatusCode(StatusCodes.Status500InternalServerError, "No se pudieron actualizar los detalles del ticket.");
 
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Actualizar", "Tickets", request.IdTicket,
-                    $"Detalles del ticket #{ticket.NumeroTicket} actualizados.", ObtenerIp());
+                    $"Detalles del ticket #{ticket.NumeroTicket} actualizados.");
                 return Ok("Ticket actualizado exitosamente.");
             }
             catch (Exception)
@@ -518,7 +517,7 @@ namespace SkyHelp.Controllers
                 if (!resultado)
                     return NotFound("Ticket no encontrado o no se pudo eliminar.");
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Eliminar", "Tickets", Id,
-                    "Ticket eliminado.", ObtenerIp());
+                    "Ticket eliminado.");
                 return Ok("Ticket eliminado exitosamente.");
             }
             catch (Exception)

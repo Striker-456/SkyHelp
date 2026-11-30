@@ -42,7 +42,27 @@ AplicacionSkyHelp.prototype.obtenerContenidoUsuarios = async function() {
     const eliminados = datosSkyHelp.usuariosEliminados;
     const enEliminados = this.pestanaUsuarios === 'eliminados';
 
+    // Lista ordenada por nombre; filtros y paginador la vuelven a dibujar con filtrarUsuarios().
+    datosSkyHelp.usuarios.sort((a, b) =>
+        (a.nombreCompleto || a.nombreUsuarios || '').localeCompare(b.nombreCompleto || b.nombreUsuarios || '', 'es'));
+    this.reiniciarPaginacion('usuarios', () => this.filtrarUsuarios());
+    const pagUsuarios = this.paginar('usuarios', datosSkyHelp.usuarios);
+
     const tablaActivos = `
+                <div class="barra-filtros filtros">
+                    <input type="text" id="busqueda-usuarios" class="entrada-busqueda" placeholder="Buscar por nombre, correo o teléfono..."
+                        oninput="aplicacion.irAPagina('usuarios', 1)">
+                    <select id="filtro-rol-usuarios" onchange="aplicacion.irAPagina('usuarios', 1)">
+                        <option value="todos">Todos los roles</option>
+                        ${datosSkyHelp.roles.map(r => `<option value="${r.idRol}">${escaparHtmlUsuarios(r.nombreRol)}</option>`).join('')}
+                    </select>
+                    <select id="filtro-estado-usuarios" onchange="aplicacion.irAPagina('usuarios', 1)">
+                        <option value="todos">Todos los estados</option>
+                        <option value="activo">Activos</option>
+                        <option value="inactivo">Inactivos</option>
+                    </select>
+                    <button class="btn btn-secundario btn-limpiar-filtros" onclick="aplicacion.limpiarFiltrosUsuarios()">Limpiar</button>
+                </div>
                 <div class="contenedor-tabla">
                     <table>
                         <thead>
@@ -54,33 +74,10 @@ AplicacionSkyHelp.prototype.obtenerContenidoUsuarios = async function() {
                                 <th>Acciones</th>
                             </tr>
                         </thead>
-                        <tbody>
-                            ${datosSkyHelp.usuarios.length === 0 ? `
-                                <tr><td colspan="5" class="usuarios-vacio">No hay usuarios.</td></tr>
-                            ` : datosSkyHelp.usuarios.map(usuario => {
-                                const activo = (usuario.estadoCuenta || '').toLowerCase() === 'activo';
-                                const nombre = usuario.nombreCompleto || usuario.nombreUsuarios || '';
-                                const esYo = usuario.idUsuario === this.usuarioActual?.id;
-                                return `
-                                <tr>
-                                    <td><strong>${escaparHtmlUsuarios(nombre)}</strong></td>
-                                    <td>${escaparHtmlUsuarios(usuario.correo)}</td>
-                                    <td><span class="insignia-estado insignia-azul">${escaparHtmlUsuarios(getNombreRol(usuario.idRol))}</span></td>
-                                    <td><span class="insignia-estado ${activo ? 'insignia-verde' : 'insignia-rojo'}">${activo ? 'Activo' : 'Inactivo'}</span></td>
-                                    <td>
-                                        <div class="acciones-ticket">
-                                            <button class="btn btn-primario" style="padding:0.5rem 1rem;font-size:0.8125rem;" onclick="aplicacion.mostrarModalEditarUsuario('${usuario.idUsuario}')">Editar</button>
-                                            ${esYo ? '' : `
-                                            <button class="btn btn-secundario" style="padding:0.5rem 1rem;font-size:0.8125rem;background:#ef4444;color:white;border-color:#ef4444;" onclick="aplicacion.confirmarEliminarUsuario('${usuario.idUsuario}')">
-                                                Eliminar
-                                            </button>`}
-                                        </div>
-                                    </td>
-                                </tr>`;
-                            }).join('')}
-                        </tbody>
+                        <tbody id="cuerpo-tabla-usuarios">${this.renderizarFilasUsuarios(pagUsuarios.items)}</tbody>
                     </table>
-                </div>`;
+                </div>
+                <div id="paginador-usuarios">${this.renderizarPaginador('usuarios', pagUsuarios)}</div>`;
 
     const tablaEliminados = `
                 <div class="barra-eliminados">
@@ -150,6 +147,62 @@ AplicacionSkyHelp.prototype.obtenerContenidoUsuarios = async function() {
             </div>
         </div>
     `;
+};
+
+AplicacionSkyHelp.prototype._nombreRolUsuario = function(idRol) {
+    const rol = (datosSkyHelp.roles || []).find(r => r.idRol === idRol);
+    return rol ? rol.nombreRol : idRol;
+};
+
+AplicacionSkyHelp.prototype.renderizarFilasUsuarios = function(lista) {
+    if (!lista || lista.length === 0) {
+        const hay = (datosSkyHelp.usuarios || []).length > 0;
+        return `<tr><td colspan="5" class="usuarios-vacio">${hay ? 'Ningún usuario coincide con los filtros.' : 'No hay usuarios.'}</td></tr>`;
+    }
+    return lista.map(usuario => {
+        const activo = (usuario.estadoCuenta || '').toLowerCase() === 'activo';
+        const nombre = usuario.nombreCompleto || usuario.nombreUsuarios || '';
+        const esYo = usuario.idUsuario === this.usuarioActual?.id;
+        return `
+            <tr>
+                <td><strong>${escaparHtmlUsuarios(nombre)}</strong></td>
+                <td>${escaparHtmlUsuarios(usuario.correo)}</td>
+                <td><span class="insignia-estado insignia-azul">${escaparHtmlUsuarios(this._nombreRolUsuario(usuario.idRol))}</span></td>
+                <td><span class="insignia-estado ${activo ? 'insignia-verde' : 'insignia-rojo'}">${activo ? 'Activo' : 'Inactivo'}</span></td>
+                <td>
+                    <div class="acciones-ticket">
+                        <button class="btn btn-primario" style="padding:0.5rem 1rem;font-size:0.8125rem;" onclick="aplicacion.mostrarModalEditarUsuario('${usuario.idUsuario}')">Editar</button>
+                        ${esYo ? '' : `
+                        <button class="btn btn-secundario" style="padding:0.5rem 1rem;font-size:0.8125rem;background:#ef4444;color:white;border-color:#ef4444;" onclick="aplicacion.confirmarEliminarUsuario('${usuario.idUsuario}')">
+                            Eliminar
+                        </button>`}
+                    </div>
+                </td>
+            </tr>`;
+    }).join('');
+};
+
+AplicacionSkyHelp.prototype.filtrarUsuarios = function() {
+    const termino = normalizarBusqueda(document.getElementById('busqueda-usuarios')?.value.trim() || '');
+    const rol = document.getElementById('filtro-rol-usuarios')?.value || 'todos';
+    const estado = document.getElementById('filtro-estado-usuarios')?.value || 'todos';
+
+    const filtrados = (datosSkyHelp.usuarios || []).filter(u =>
+        (termino === '' || normalizarBusqueda(`${u.nombreCompleto} ${u.nombreUsuarios} ${u.correo} ${u.telefono || ''}`).includes(termino)) &&
+        (rol === 'todos' || u.idRol === rol) &&
+        (estado === 'todos' || (u.estadoCuenta || '').toLowerCase() === estado));
+
+    const pag = this.paginar('usuarios', filtrados);
+    const cuerpo = document.getElementById('cuerpo-tabla-usuarios');
+    if (cuerpo) cuerpo.innerHTML = this.renderizarFilasUsuarios(pag.items);
+    const paginador = document.getElementById('paginador-usuarios');
+    if (paginador) paginador.innerHTML = this.renderizarPaginador('usuarios', pag);
+};
+
+AplicacionSkyHelp.prototype.limpiarFiltrosUsuarios = function() {
+    const valores = { 'busqueda-usuarios': '', 'filtro-rol-usuarios': 'todos', 'filtro-estado-usuarios': 'todos' };
+    Object.entries(valores).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
+    this.irAPagina('usuarios', 1);
 };
 
 AplicacionSkyHelp.prototype.cambiarPestanaUsuarios = function(pestana) {

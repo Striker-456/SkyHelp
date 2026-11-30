@@ -1,5 +1,10 @@
 
-const API_BASE = 'http://localhost:5191';
+// La API vive en el mismo origen que la página: el backend sirve el frontend en local
+// (dotnet run, puerto 5191) y en Docker nginx reenvía /api a la API. Solo cuando la página
+// se abre con un servidor estático aparte (Live Server, http-server) se apunta al backend local.
+const API_BASE = (location.protocol === 'file:' || ['5500', '5501', '27580', '3000'].includes(location.port))
+    ? 'http://localhost:5191'
+    : '';
 
 const Api = {
     // Obtener token almacenado
@@ -43,6 +48,19 @@ const Api = {
         };
     },
 
+    // Respuesta 429 (límite de solicitudes): arma un error con el tiempo de espera que indica
+    // el servidor (cuerpo JSON o cabecera Retry-After). Devuelve null si no es un 429.
+    async errorLimite(respuesta) {
+        if (respuesta.status !== 429) return null;
+        let datos = null;
+        try { datos = JSON.parse(await respuesta.text()); } catch { /* sin cuerpo JSON */ }
+        const segundos = datos?.reintentarEnSegundos || Number(respuesta.headers.get('Retry-After')) || 60;
+        const error = new Error(datos?.mensaje || `Demasiadas solicitudes. Espera ${segundos} segundos e inténtalo de nuevo.`);
+        error.status = 429;
+        error.reintentarEnSegundos = segundos;
+        return error;
+    },
+
     // Petición genérica
     async request(method, endpoint, body = null) {
         const opciones = {
@@ -57,6 +75,12 @@ const Api = {
             this.limpiarSesion();
             window.location.reload();
             return null;
+        }
+
+        const limite = await this.errorLimite(respuesta);
+        if (limite) {
+            if (typeof aplicacion !== 'undefined' && aplicacion?.mostrarToast) aplicacion.mostrarToast(limite.message, 'error');
+            throw limite;
         }
 
         if (!respuesta.ok) {
@@ -101,6 +125,9 @@ const Api = {
         body: JSON.stringify({ correo, contrasena })
     });
 
+    const limite = await this.errorLimite(respuesta);
+    if (limite) throw limite;
+
     if (!respuesta.ok) {
         const error = await respuesta.text();
         throw new Error(error || 'Credenciales inválidas');
@@ -127,9 +154,9 @@ const Api = {
             throw new Error('No se pudo conectar con el servidor. Verifica que el backend este en ejecucion en ' + API_BASE);
         }
 
+        const limite = await this.errorLimite(respuesta);
+        if (limite) throw limite;
         const texto = await respuesta.text();
-        if (respuesta.status === 429)
-            throw new Error('Demasiadas solicitudes. Espera un minuto antes de intentar de nuevo.');
         if (!respuesta.ok) throw new Error(texto || 'No se pudo enviar el enlace de recuperacion');
         return texto;
     },
@@ -147,9 +174,9 @@ const Api = {
             throw new Error('No se pudo conectar con el servidor. Verifica que el backend este en ejecucion en ' + API_BASE);
         }
 
+        const limite = await this.errorLimite(respuesta);
+        if (limite) throw limite;
         const texto = await respuesta.text();
-        if (respuesta.status === 429)
-            throw new Error('Demasiadas solicitudes. Espera un minuto antes de intentar de nuevo.');
         if (!respuesta.ok) throw new Error(texto || 'No se pudo restablecer la contrasena');
         return texto;
     },
@@ -223,6 +250,15 @@ const Api = {
         const query = params.toString();
         return this.get(`/api/auditorias/ObtenerAuditorias${query ? `?${query}` : ''}`);
     },
+    // Logs del sistema (solo administrador; paginados en el servidor)
+    getLogs(filtros = {}) {
+        const params = new URLSearchParams();
+        Object.entries(filtros).forEach(([clave, valor]) => {
+            if (valor !== undefined && valor !== null && valor !== '') params.set(clave, valor);
+        });
+        return this.get(`/api/Logs/ObtenerLogs?${params.toString()}`);
+    },
+    getResumenLogs() { return this.get('/api/Logs/Resumen'); },
     // Reportes
     generarReporte(request)       { return this.post('/api/reportes/GenerarReporte', request); },
     getReportesRecientes()        { return this.get('/api/reportes/ObtenerReportesRecientes'); },

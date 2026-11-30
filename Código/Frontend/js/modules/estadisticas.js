@@ -2,14 +2,9 @@
 // Módulo de Estadísticas (solo administrador) — KPIs y gráficas SVG artesanales
 // alimentadas por Api.getResumenEstadisticas (sin librerías de gráficas externas).
 
+// Mismos colores que las insignias de estado (ver COLORES_ESTADO_TICKET en utils.js).
 AplicacionSkyHelp.prototype._paletaEstados = function(estado) {
-    const mapa = {
-        'Resuelto': '#10b981',
-        'En progreso': '#3b82f6',
-        'Asignado': '#a855f7',
-        'Pendiente': '#f59e0b'
-    };
-    return mapa[estado] || '#94a3b8';
+    return colorEstadoTicket(estado)?.color || '#94a3b8';
 };
 
 AplicacionSkyHelp.prototype._paletaPrioridad = function(prioridad) {

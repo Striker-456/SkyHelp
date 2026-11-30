@@ -9,7 +9,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace SkyHelp.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreatePostgres : Migration
+    public partial class InitialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -28,6 +28,29 @@ namespace SkyHelp.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_EstadosTickets", x => x.IdEstado);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Logs",
+                columns: table => new
+                {
+                    IdLog = table.Column<long>(type: "bigint", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityAlwaysColumn),
+                    Fecha = table.Column<DateTime>(type: "timestamp without time zone", nullable: false),
+                    Nivel = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    Origen = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    Mensaje = table.Column<string>(type: "text", nullable: false),
+                    Excepcion = table.Column<string>(type: "text", nullable: true),
+                    Usuario = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
+                    DireccionIp = table.Column<string>(type: "character varying(45)", maxLength: 45, nullable: true),
+                    Metodo = table.Column<string>(type: "character varying(10)", maxLength: 10, nullable: true),
+                    Ruta = table.Column<string>(type: "character varying(300)", maxLength: 300, nullable: true),
+                    CodigoEstado = table.Column<int>(type: "integer", nullable: true),
+                    DuracionMs = table.Column<int>(type: "integer", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Logs", x => x.IdLog);
                 });
 
             migrationBuilder.CreateTable(
@@ -339,6 +362,16 @@ namespace SkyHelp.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_Logs_Fecha",
+                table: "Logs",
+                column: "Fecha");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Logs_Nivel_Fecha",
+                table: "Logs",
+                columns: new[] { "Nivel", "Fecha" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_PasswordResetTokens_IdUsuario",
                 table: "PasswordResetTokens",
                 column: "IdUsuario");
@@ -435,6 +468,9 @@ namespace SkyHelp.Migrations
         {
             migrationBuilder.DropTable(
                 name: "Auditoria");
+
+            migrationBuilder.DropTable(
+                name: "Logs");
 
             migrationBuilder.DropTable(
                 name: "PasswordResetTokens");

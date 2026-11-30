@@ -27,7 +27,8 @@ namespace SkyHelp.Controllers
         }
 
         // OBTENER TODOS
-        [Authorize]
+        // Solo personal: un cliente no debe poder listar a los domiciliarios con teléfono y correo.
+        [Authorize(Roles = RoleNames.Administrador + "," + RoleNames.Tecnico + "," + RoleNames.Domiciliario)]
         [HttpGet("ObtenerDomiciliarios")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]

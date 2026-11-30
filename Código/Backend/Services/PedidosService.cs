@@ -36,7 +36,7 @@ namespace SkyHelp.Services
         private static string ObtenerDireccionEntrega(Tickets ticket) =>
             string.IsNullOrWhiteSpace(ticket.DireccionEntrega) ? "Sin dirección registrada en el ticket" : ticket.DireccionEntrega;
 
-        public async Task<ConfirmarEntregaResultado> ConfirmarEntregaAsync(Guid idTicket, Guid idUsuarioActor, bool actorEsAdmin, string? ip)
+        public async Task<ConfirmarEntregaResultado> ConfirmarEntregaAsync(Guid idTicket, Guid idUsuarioActor, bool actorEsAdmin)
         {
             var ticket = await _ticketsRepository.ObtenerTicketPorId(idTicket);
             if (ticket == null)
@@ -85,12 +85,12 @@ namespace SkyHelp.Services
                 await _ticketsRepository.ActualizarEstadoTicket(idTicket, estadoResuelto.IdEstado);
 
             await _auditoriaService.RegistrarAsync(idUsuarioActor, "Actualizar", "Pedidos", pedido.IdPedido,
-                $"Entrega confirmada para el ticket #{ticket.NumeroTicket}: pedido marcado como Entregado y ticket cerrado.", ip);
+                $"Entrega confirmada para el ticket #{ticket.NumeroTicket}: pedido marcado como Entregado y ticket cerrado.");
 
             return new ConfirmarEntregaResultado { Exitoso = true };
         }
 
-        public async Task<AsignarDomiciliarioResultado> AsignarDomiciliarioAsync(Guid idTicket, Guid idDomiciliario, Guid idUsuarioActor, string? ip)
+        public async Task<AsignarDomiciliarioResultado> AsignarDomiciliarioAsync(Guid idTicket, Guid idDomiciliario, Guid idUsuarioActor)
         {
             var ticket = await _ticketsRepository.ObtenerTicketPorId(idTicket);
             if (ticket == null)
@@ -131,7 +131,7 @@ namespace SkyHelp.Services
             }
 
             await _auditoriaService.RegistrarAsync(idUsuarioActor, "Actualizar", "Pedidos", pedido.IdPedido,
-                $"Domiciliario asignado al pedido del ticket #{ticket.NumeroTicket}.", ip);
+                $"Domiciliario asignado al pedido del ticket #{ticket.NumeroTicket}.");
 
             return new AsignarDomiciliarioResultado { Exitoso = true };
         }

@@ -11,7 +11,7 @@ namespace SkyHelp.Services.Interfaces
         /// completo que debe enviarse al usuario, o <c>null</c> si el correo no existe.
         /// La respuesta al cliente debe ser idéntica en ambos casos (no enumeración de cuentas).
         /// </summary>
-        Task<(string Enlace, DateTime Expiracion)?> GenerarTokenAsync(string correo, string? ipSolicitante, CancellationToken cancellationToken = default);
+        Task<(string Enlace, DateTime Expiracion)?> GenerarTokenAsync(string correo, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// Valida el token y, si es correcto, actualiza la contraseña del usuario y lo consume.

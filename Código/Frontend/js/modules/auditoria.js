@@ -7,6 +7,7 @@ AplicacionSkyHelp.prototype._claseInsigniaAccion = function(accion) {
         'Actualizar': 'insignia-azul',
         'Eliminar': 'insignia-rojo',
         'Inicio de sesión': 'insignia-purpura',
+        'Inicio de sesión fallido': 'insignia-rojo',
         'Cierre de sesión': 'insignia-naranja'
     };
     return mapa[accion] || 'insignia-azul';
@@ -26,7 +27,7 @@ AplicacionSkyHelp.prototype._filaAuditoria = function(a) {
             <td><span class="insignia-estado ${this._claseInsigniaAccion(a.tipoEvento)}">${a.tipoEvento}</span></td>
             <td><span style="font-size:0.8125rem;background:var(--gris-100);padding:0.25rem 0.625rem;border-radius:0.5rem;color:var(--gris-700);">${a.tablaAfectada}</span></td>
             <td style="font-size:0.875rem;color:var(--gris-600);max-width:260px;">${a.descripcion}</td>
-            <td style="font-size:0.8125rem;font-family:monospace;color:var(--gris-500);">${a.direccionIp || '—'}</td>
+            <td style="font-size:0.8125rem;font-family:monospace;color:var(--gris-500);">${escaparHtmlUsuarios(a.direccionIp || '—')}</td>
             <td>
                 <button class="btn btn-secundario" style="padding:0.375rem 0.75rem;font-size:0.8125rem;" onclick="aplicacion._verDetalleAuditoria('${a.id}')">Detalle</button>
             </td>
@@ -42,9 +43,11 @@ AplicacionSkyHelp.prototype.obtenerContenidoAuditoria = async function() {
     }
     this._auditoriasCache = auditorias;
 
+    this.reiniciarPaginacion('auditoria', () => this._auditoriaRenderizar());
+    const pag = this.paginar('auditoria', auditorias);
     const filas = auditorias.length === 0
         ? '<tr><td colspan="7" style="text-align:center;color:var(--gris-400);padding:2.5rem;">Sin registros de auditoría</td></tr>'
-        : auditorias.map(a => this._filaAuditoria(a)).join('');
+        : pag.items.map(a => this._filaAuditoria(a)).join('');
 
     return `
     <div class="deslizar-arriba" style="display:flex;flex-direction:column;gap:1.5rem;">
@@ -65,7 +68,7 @@ AplicacionSkyHelp.prototype.obtenerContenidoAuditoria = async function() {
                     <select id="aud-accion" onchange="aplicacion._auditoriaFiltrar()" style="padding:0.5rem 0.875rem;border:1.5px solid var(--gris-200);border-radius:0.75rem;font-size:0.875rem;background:white;width:100%;">
                         <option value="">Todas</option>
                         <option>Crear</option><option>Actualizar</option><option>Eliminar</option>
-                        <option>Inicio de sesión</option><option>Cierre de sesión</option>
+                        <option>Inicio de sesión</option><option>Inicio de sesión fallido</option><option>Cierre de sesión</option>
                     </select>
                 </div>
                 <div style="min-width:150px;">
@@ -73,7 +76,7 @@ AplicacionSkyHelp.prototype.obtenerContenidoAuditoria = async function() {
                     <select id="aud-modulo" onchange="aplicacion._auditoriaFiltrar()" style="padding:0.5rem 0.875rem;border:1.5px solid var(--gris-200);border-radius:0.75rem;font-size:0.875rem;background:white;width:100%;">
                         <option value="">Todos</option>
                         <option>Tickets</option><option>Usuarios</option><option>Técnicos</option>
-                        <option>Reportes</option><option>Auth</option>
+                        <option>Pedidos</option><option>Reportes</option><option>Auth</option>
                     </select>
                 </div>
                 <div style="min-width:150px;">
@@ -91,7 +94,7 @@ AplicacionSkyHelp.prototype.obtenerContenidoAuditoria = async function() {
         <div class="tarjeta" style="padding:1.75rem;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:0.75rem;">
                 <h3>Registros de Auditoría</h3>
-                <span id="aud-conteo" style="font-size:0.8125rem;color:var(--gris-500);">${auditorias.length} registros</span>
+                <span id="aud-conteo" style="font-size:0.8125rem;color:var(--gris-500);">${auditorias.length.toLocaleString('es-CO')} registros</span>
             </div>
             <div class="contenedor-tabla">
                 <table>
@@ -104,6 +107,7 @@ AplicacionSkyHelp.prototype.obtenerContenidoAuditoria = async function() {
                     <tbody id="aud-tbody">${filas}</tbody>
                 </table>
             </div>
+            <div id="paginador-auditoria">${this.renderizarPaginador('auditoria', pag)}</div>
         </div>
     </div>`;
 };
@@ -125,14 +129,27 @@ AplicacionSkyHelp.prototype._auditoriaFiltrar = async function() {
     }
     this._auditoriasCache = auditorias;
 
+    // Nuevos filtros: volver a la primera página.
+    this.reiniciarPaginacion('auditoria', () => this._auditoriaRenderizar());
+    this._auditoriaRenderizar();
+};
+
+// Dibuja la página actual de los registros ya cargados (sin volver a consultar al servidor).
+AplicacionSkyHelp.prototype._auditoriaRenderizar = function() {
+    const auditorias = this._auditoriasCache || [];
+    const pag = this.paginar('auditoria', auditorias);
+
     const body = document.getElementById('aud-tbody');
     if (!body) return;
     body.innerHTML = auditorias.length === 0
         ? '<tr><td colspan="7" style="text-align:center;color:var(--gris-400);padding:2rem;">Sin resultados</td></tr>'
-        : auditorias.map(a => this._filaAuditoria(a)).join('');
+        : pag.items.map(a => this._filaAuditoria(a)).join('');
+
+    const paginador = document.getElementById('paginador-auditoria');
+    if (paginador) paginador.innerHTML = this.renderizarPaginador('auditoria', pag);
 
     const c = document.getElementById('aud-conteo');
-    if (c) c.textContent = `${auditorias.length} registros`;
+    if (c) c.textContent = `${auditorias.length.toLocaleString('es-CO')} registros`;
 };
 
 AplicacionSkyHelp.prototype._auditoriaLimpiar = function() {
@@ -165,7 +182,7 @@ AplicacionSkyHelp.prototype._verDetalleAuditoria = function(id) {
                 <div style="grid-column:1/-1;"><label style="font-size:0.8125rem;font-weight:600;color:var(--gris-500);">Descripción</label>
                     <p style="margin-top:0.25rem;color:var(--gris-700);">${a.descripcion}</p></div>
                 <div><label style="font-size:0.8125rem;font-weight:600;color:var(--gris-500);">Dirección IP</label>
-                    <p style="margin-top:0.25rem;font-family:monospace;">${a.direccionIp || '—'}</p></div>
+                    <p style="margin-top:0.25rem;font-family:monospace;">${escaparHtmlUsuarios(a.direccionIp || '— (no registrada)')}</p></div>
                 <div><label style="font-size:0.8125rem;font-weight:600;color:var(--gris-500);">ID de registro afectado</label>
                     <p style="margin-top:0.25rem;font-family:monospace;font-size:0.8125rem;">${a.idRegistro}</p></div>
             </div>

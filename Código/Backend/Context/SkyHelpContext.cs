@@ -48,6 +48,7 @@ namespace SkyHelp.Context
         public DbSet<EstadosTicket> EstadosTickets { get; set; }
         public DbSet<ProgresoTickets> ProgresoTickets { get; set; }
         public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
+        public DbSet<LogSistema> Logs { get; set; }
 
 
 
@@ -365,7 +366,6 @@ namespace SkyHelp.Context
                 entity.Property(e => e.TokenHash).IsRequired().HasMaxLength(64);
                 entity.Property(e => e.FechaExpiracion).IsRequired();
                 entity.Property(e => e.FechaCreacion).IsRequired();
-                entity.Property(e => e.SolicitadoDesdeIp).HasMaxLength(45);
 
                 // Índice único: un token no puede repetirse y la búsqueda por hash debe ser rápida.
                 entity.HasIndex(e => e.TokenHash).IsUnique();
@@ -377,6 +377,21 @@ namespace SkyHelp.Context
                       .OnDelete(DeleteBehavior.Cascade);
 
                 entity.Ignore(e => e.EstaVigente);
+            });
+
+            // Logs técnicos del sistema (ver SkyHelp.Logging). Sin relaciones: deben poder
+            // guardarse aunque el usuario ya no exista.
+            modelBuilder.Entity<LogSistema>(entity =>
+            {
+                entity.ToTable("Logs");
+                entity.HasKey(e => e.IdLog);
+                entity.Property(e => e.IdLog).UseIdentityAlwaysColumn();
+                entity.Property(e => e.Nivel).IsRequired().HasMaxLength(20);
+                entity.Property(e => e.Origen).IsRequired().HasMaxLength(200);
+                entity.Property(e => e.Mensaje).IsRequired().HasColumnType("text");
+                entity.Property(e => e.Excepcion).HasColumnType("text");
+                entity.HasIndex(e => e.Fecha);
+                entity.HasIndex(e => new { e.Nivel, e.Fecha });
             });
 
             base.OnModelCreating(modelBuilder);

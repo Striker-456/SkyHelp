@@ -1,3 +1,12 @@
+// Lee el contenido de un JWT. atob() devuelve bytes como Latin-1, lo que rompe las tildes y la ñ
+// de los nombres ("GÃ³mez"); por eso se decodifica explícitamente como UTF-8 (y base64url).
+function decodificarTokenJwt(token) {
+    const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const relleno = base64 + '='.repeat((4 - base64.length % 4) % 4);
+    const bytes = Uint8Array.from(atob(relleno), c => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+}
+
 // js/modules/auth.js
 // Autenticación conectada al backend SkyHelp
 
@@ -14,7 +23,7 @@ AplicacionSkyHelp.prototype.manejarLogin = async function(evento) {
         const respuesta = await Api.login(correo, contrasena);
         if (!respuesta || !respuesta.token) throw new Error('El servidor no devolvió un token válido');
 
-        const payload = JSON.parse(atob(respuesta.token.split('.')[1]));
+        const payload = decodificarTokenJwt(respuesta.token);
         const nombre = payload['nombreCompleto']
             || payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name']
             || correo;
@@ -86,7 +95,7 @@ AplicacionSkyHelp.prototype.manejarRegistro = async function(evento) {
         const respuesta = await Api.login(correo, contrasena);
         if (!respuesta || !respuesta.token) throw new Error('El servidor no devolvió un token válido');
 
-        const payloadReg = JSON.parse(atob(respuesta.token.split('.')[1]));
+        const payloadReg = decodificarTokenJwt(respuesta.token);
         const nombreSesion = payloadReg['nombreCompleto']
             || payloadReg['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name']
             || correo;

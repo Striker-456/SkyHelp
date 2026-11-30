@@ -26,24 +26,26 @@ namespace SkyHelp.Services
         private readonly IEmailService _emailService;
         private readonly EmailOptions _emailOptions;
         private readonly ILogger<PasswordResetService> _logger;
+        private readonly IHttpContextAccessor _accesor;
 
         public PasswordResetService(
             SkyHelpContext context,
             IEmailService emailService,
             IOptions<EmailOptions> emailOptions,
-            ILogger<PasswordResetService> logger)
+            ILogger<PasswordResetService> logger,
+            IHttpContextAccessor accesor)
         {
             _context = context;
             _emailService = emailService;
             _emailOptions = emailOptions.Value;
             _logger = logger;
+            _accesor = accesor;
         }
 
         private static readonly TimeSpan Vigencia = TimeSpan.FromMinutes(30);
 
         public async Task<(string Enlace, DateTime Expiracion)?> GenerarTokenAsync(
             string correo,
-            string? ipSolicitante,
             CancellationToken cancellationToken = default)
         {
             if (string.IsNullOrWhiteSpace(correo))
@@ -84,7 +86,7 @@ namespace SkyHelp.Services
                 TokenHash = Hashear(tokenEnClaro),
                 FechaCreacion = DateTime.UtcNow,
                 FechaExpiracion = expiracion,
-                SolicitadoDesdeIp = ipSolicitante
+                SolicitadoDesdeIp = SkyHelp.SeguridadRed.IpCliente.Obtener(_accesor.HttpContext)
             });
 
             await _context.SaveChangesAsync(cancellationToken);

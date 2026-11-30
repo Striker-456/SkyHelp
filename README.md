@@ -29,14 +29,19 @@ dotnet user-secrets set "Jwt:Key" "<clave-de-al-menos-32-caracteres>"
 dotnet user-secrets set "Jwt:Issuer" "SkyHelp"
 dotnet user-secrets set "Jwt:Audience" "SkyHelpClientes"
 dotnet user-secrets set "ConnectionStrings:SQL" "Host=localhost;Port=5432;Database=skyhelp;Username=<usuario>;Password=<contraseña>"
-dotnet ef database update   # crea la BD desde cero: tablas, roles, estados y admin inicial
-dotnet run
+dotnet run   # al arrancar aplica la migración: crea tablas, roles, estados y admin inicial
 ```
+
+Migraciones: hay una sola, `Migrations/<fecha>_InitialCreate`. Para cambios de modelo:
+`dotnet ef migrations add <Nombre>` (la API las aplica sola al iniciar).
 
 Base de datos: **PostgreSQL** (13 o superior; usa la extensión `citext`, que el usuario dueño de la BD
 puede crear sin ser superusuario). Admin inicial del seed: `admin@skyhelp.com`.
 
-La API queda en `http://localhost:5191`, con Swagger habilitado en entorno de desarrollo.
+La API queda en `http://localhost:5191` y sirve también el frontend en esa misma dirección
+(Swagger solo en entorno de desarrollo).
+
+Datos de demostración (opcional): `psql -d skyhelp -f Código/Herramientas/DatosDemo.sql`.
 
 ### Frontend
 
@@ -47,15 +52,27 @@ cd Código/Frontend
 npx http-server -p 5500
 ```
 
-`js/modules/api.js` apunta a `http://localhost:5191` como `API_BASE`.
+`js/modules/api.js` usa el mismo origen de la página; solo si se abre desde un servidor
+estático aparte (puertos 5500, 5501, 3000, 27580) apunta a `http://localhost:5191`.
 
 ### Con Docker
 
 ```bash
 cd Código
-cp .env.example .env   # completar POSTGRES_PASSWORD y JWT_KEY
-docker-compose up       # la API aplica las migraciones al arrancar
+cp .env.example .env              # completar POSTGRES_PASSWORD y JWT_KEY (y SMTP si se quiere correo)
+docker compose up -d --build      # -> http://localhost:8080
+docker compose --profile demo run --rm demo   # opcional: carga los datos de demostración
 ```
+
+| Contenedor | Qué hace |
+|---|---|
+| `web` | nginx: sirve el frontend y reenvía `/api` a la API (único puerto expuesto, `PUERTO_WEB`) |
+| `api` | .NET 8; aplica la migración al arrancar; salud en `/salud` |
+| `db`  | PostgreSQL 17 con volumen `skyhelp-pgdata`; solo escucha en `127.0.0.1:PUERTO_DB` |
+| `demo` | perfil opcional que ejecuta `Herramientas/DatosDemo.sql` |
+
+IP real de los usuarios: nginx acepta `CF-Connecting-IP` solo si la conexión viene de Cloudflare
+y se la pasa a la API, que solo confía en la red interna de Docker (`SUBRED_DOCKER`).
 
 ## Arquitectura
 

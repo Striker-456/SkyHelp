@@ -12,8 +12,8 @@ using SkyHelp.Context;
 namespace SkyHelp.Migrations
 {
     [DbContext(typeof(SkyHelpContext))]
-    [Migration("20261130155319_InitialCreatePostgres")]
-    partial class InitialCreatePostgres
+    [Migration("20261130204544_InitialCreate")]
+    partial class InitialCreate
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -158,6 +158,65 @@ namespace SkyHelp.Migrations
                             Descripcion = "El ticket fue atendido y cerrado.",
                             NombreEstado = "Resuelto"
                         });
+                });
+
+            modelBuilder.Entity("SkyHelp.Models.LogSistema", b =>
+                {
+                    b.Property<long>("IdLog")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("IdLog"));
+
+                    b.Property<int?>("CodigoEstado")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DireccionIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)");
+
+                    b.Property<int?>("DuracionMs")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Excepcion")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("Mensaje")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Metodo")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<string>("Nivel")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Origen")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Ruta")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<string>("Usuario")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("IdLog");
+
+                    b.HasIndex("Fecha");
+
+                    b.HasIndex("Nivel", "Fecha");
+
+                    b.ToTable("Logs", (string)null);
                 });
 
             modelBuilder.Entity("SkyHelp.Models.PasswordResetToken", b =>

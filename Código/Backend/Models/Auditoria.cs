@@ -26,6 +26,7 @@ namespace SkyHelp.Models
         public required string Descripcion { get; set; }
         [Required]
         public DateTime FechaEvento { get; set; }
+        /// <summary>IP real del cliente (ver Seguridad/IpCliente). Null si el evento no vino de una petición.</summary>
         [StringLength(45)]
         public string? DireccionIp { get; set; }
         [JsonIgnore]

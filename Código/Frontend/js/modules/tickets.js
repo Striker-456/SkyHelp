@@ -87,12 +87,15 @@ AplicacionSkyHelp.prototype.renderizarHistorialProgreso = function(historial) {
 AplicacionSkyHelp.prototype.obtenerContenidoTickets = async function() {
     try {
         const rol = this.usuarioActual.rol;
+        // El cliente no tiene acceso a los listados del personal (la API responde 403);
+        // los nombres del técnico y del domiciliario ya vienen dentro de cada ticket suyo.
+        const esCliente = rol === 'usuario' || rol === 'cliente';
         const promesas = [
             Api.getTickets(), 
             Api.getEstadosTickets(), 
-            Api.getTecnicos().catch(() => []),
-            Api.getNombresUsuarios().catch(() => []),
-            Api.getDomiciliarios().catch(() => [])
+            esCliente ? Promise.resolve([]) : Api.getTecnicos().catch(() => []),
+            esCliente ? Promise.resolve([]) : Api.getNombresUsuarios().catch(() => []),
+            esCliente ? Promise.resolve([]) : Api.getDomiciliarios().catch(() => [])
         ];
 
         const resultados = await Promise.allSettled(promesas);
@@ -107,18 +110,23 @@ AplicacionSkyHelp.prototype.obtenerContenidoTickets = async function() {
         this.mostrarToast('Error al cargar tickets: ' + e.message, 'error');
     }
 
+    // Al entrar a la sección se empieza en la página 1; los filtros y el paginador
+    // vuelven a dibujar la tabla con filtrarTickets().
+    this.reiniciarPaginacion('tickets', () => this.filtrarTickets());
+    const pagTickets = this.paginar('tickets', datosSkyHelp.tickets);
+
     return `
         <div class="deslizar-arriba">
             <div class="encabezado-tickets">
-                <input type="text" id="busqueda-tickets" class="entrada-busqueda" placeholder="Buscar tickets..." onkeyup="aplicacion.filtrarTickets()">
+                <input type="text" id="busqueda-tickets" class="entrada-busqueda" placeholder="Buscar tickets..." oninput="aplicacion.irAPagina('tickets', 1)">
                 
                 <div class="filtros">
-                    <select id="filtro-estado" onchange="aplicacion.filtrarTickets()">
+                    <select id="filtro-estado" onchange="aplicacion.irAPagina('tickets', 1)">
                         <option value="todos">Todos los estados</option>
                         ${(datosSkyHelp.estados || []).map(e => `<option value="${e.nombreEstado}">${e.nombreEstado}</option>`).join('')}
                     </select>
                     
-                    <select id="filtro-prioridad" onchange="aplicacion.filtrarTickets()">
+                    <select id="filtro-prioridad" onchange="aplicacion.irAPagina('tickets', 1)">
                         <option value="todos">Todas las prioridades</option>
                         <option value="Crítica">Crítica</option>
                         <option value="Alta">Alta</option>
@@ -146,10 +154,11 @@ AplicacionSkyHelp.prototype.obtenerContenidoTickets = async function() {
                             </tr>
                         </thead>
                         <tbody id="cuerpo-tabla-tickets">
-                            ${this.renderizarFilasTickets(datosSkyHelp.tickets)}
+                            ${this.renderizarFilasTickets(pagTickets.items)}
                         </tbody>
                     </table>
                 </div>
+                <div id="paginador-tickets">${this.renderizarPaginador('tickets', pagTickets)}</div>
             </div>
         </div>
     `;
@@ -235,7 +244,7 @@ AplicacionSkyHelp.prototype.inicializarFiltrosTickets = function() {
 };
 
 AplicacionSkyHelp.prototype.filtrarTickets = function() {
-    const terminoBusqueda = document.getElementById('busqueda-tickets')?.value.toLowerCase() || '';
+    const terminoBusqueda = normalizarBusqueda(document.getElementById('busqueda-tickets')?.value.trim() || '');
     const filtroEstado = document.getElementById('filtro-estado')?.value || 'todos';
     const filtroPrioridad = document.getElementById('filtro-prioridad')?.value || 'todos';
 
@@ -271,15 +280,11 @@ AplicacionSkyHelp.prototype.filtrarTickets = function() {
         const nombreTecnico = getTecnico(ticket.idTecnico);
         const numeroTicket = ticket.numeroTicket ? `#${ticket.numeroTicket}` : '';
 
-        // Buscar en múltiples campos
-        const coincideBusqueda = terminoBusqueda === '' || 
-                                 (ticket.numeroTicket && ticket.numeroTicket.toString().includes(terminoBusqueda)) ||
-                                 (ticket.idTicket || '').toLowerCase().includes(terminoBusqueda) ||
-                                 (ticket.categoria || '').toLowerCase().includes(terminoBusqueda) ||
-                                 (ticket.descripcion || '').toLowerCase().includes(terminoBusqueda) ||
-                                 nombreCliente.toLowerCase().includes(terminoBusqueda) ||
-                                 nombreTecnico.toLowerCase().includes(terminoBusqueda) ||
-                                 (ticket.prioridad || '').toLowerCase().includes(terminoBusqueda);
+        // Buscar en múltiples campos (sin distinguir mayúsculas ni tildes)
+        const coincideBusqueda = terminoBusqueda === '' || normalizarBusqueda([
+            numeroTicket, ticket.idTicket, ticket.categoria, ticket.descripcion,
+            nombreCliente, nombreTecnico, ticket.prioridad
+        ].join(' ')).includes(terminoBusqueda);
 
         const coincideEstado    = filtroEstado === 'todos' || estadoNombre === filtroEstado;
         const coincidePrioridad = filtroPrioridad === 'todos' || ticket.prioridad === filtroPrioridad;
@@ -287,10 +292,13 @@ AplicacionSkyHelp.prototype.filtrarTickets = function() {
         return coincideBusqueda && coincideEstado && coincidePrioridad;
     });
 
+    const pag = this.paginar('tickets', filtrados);
     const cuerpoTabla = document.getElementById('cuerpo-tabla-tickets');
     if (cuerpoTabla) {
-        cuerpoTabla.innerHTML = this.renderizarFilasTickets(filtrados);
+        cuerpoTabla.innerHTML = this.renderizarFilasTickets(pag.items);
     }
+    const paginador = document.getElementById('paginador-tickets');
+    if (paginador) paginador.innerHTML = this.renderizarPaginador('tickets', pag);
 };
 
 AplicacionSkyHelp.prototype.verDetalleTicket = async function(id) {
@@ -309,7 +317,8 @@ AplicacionSkyHelp.prototype.verDetalleTicket = async function(id) {
     // ejemplo, cuando se abre el detalle desde el Dashboard (obtenerContenidoDashboard nunca
     // carga usuarios) en vez de desde la sección Tickets — sin este respaldo, el nombre del
     // cliente quedaba en "—" para técnico/domiciliario aunque ObtenerNombres funcione bien.
-    if (!tecnicos.length || !usuarios.length || !domiciliarios.length) {
+    const esClienteDetalle = ['usuario', 'cliente'].includes(this.usuarioActual.rol);
+    if (!esClienteDetalle && (!tecnicos.length || !usuarios.length || !domiciliarios.length)) {
         try {
             const resultados = await Promise.allSettled([
                 tecnicos.length ? Promise.resolve(tecnicos) : Api.getTecnicos().catch(() => []),
@@ -344,8 +353,10 @@ AplicacionSkyHelp.prototype.verDetalleTicket = async function(id) {
         const u = usuarios.find(u => u.idUsuario === idUsuario);
         return u ? (u.nombreCompleto || u.NombreCompleto || u.nombreUsuarios || u.NombreUsuarios) : '—';
     };
-    const tecnicoNombre = tecnicoObj ? (tecnicoObj.NombreCompleto || tecnicoObj.nombreCompleto || getNombre(tecnicoObj.idUsuario)) : 'Sin asignar';
-    const domiciliarioNombre = domiciliarioObj ? (domiciliarioObj.NombreCompleto || domiciliarioObj.nombreCompleto) : 'Sin asignar';
+    const tecnicoNombre = tecnicoObj ? (tecnicoObj.NombreCompleto || tecnicoObj.nombreCompleto || getNombre(tecnicoObj.idUsuario))
+        : (ticket.nombreTecnico || 'Sin asignar');
+    const domiciliarioNombre = domiciliarioObj ? (domiciliarioObj.NombreCompleto || domiciliarioObj.nombreCompleto)
+        : (ticket.nombreDomiciliario || 'Sin asignar');
     const clienteNombre = getNombre(ticket.idUsuario) || '—';
 
     const fecha = ticket.fechaCreacion ? new Date(ticket.fechaCreacion).toLocaleDateString() : '—';

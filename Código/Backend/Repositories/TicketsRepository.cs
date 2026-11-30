@@ -16,17 +16,28 @@ namespace SkyHelp.Repositories
         }
         public async Task<List<Tickets>> ObtenerTickets()
         {
-            return await _context.Tickets.ToListAsync();
+            return await _context.Tickets.OrderByDescending(t => t.FechaCreacion).ToListAsync();
         }
 
         public async Task<List<Tickets>> ObtenerTicketsPorUsuario(Guid idUsuario)
         {
-            return await _context.Tickets.Where(t => t.IdUsuario == idUsuario).ToListAsync();
+            var lista = await _context.Tickets.AsNoTracking()
+                .Include(t => t.Tecnico).ThenInclude(te => te!.Usuario)
+                .Include(t => t.Domiciliario)
+                .Where(t => t.IdUsuario == idUsuario)
+                .OrderByDescending(t => t.FechaCreacion)
+                .ToListAsync();
+            foreach (var t in lista)
+            {
+                t.NombreTecnico = t.Tecnico?.Usuario?.NombreCompleto ?? t.Tecnico?.Usuario?.NombreUsuarios;
+                t.NombreDomiciliario = t.Domiciliario?.NombreCompleto;
+            }
+            return lista;
         }
 
         public async Task<List<Tickets>> ObtenerTicketsPorTecnico(Guid idTecnico)
         {
-            return await _context.Tickets.Where(t => t.IdTecnico == idTecnico).ToListAsync();
+            return await _context.Tickets.Where(t => t.IdTecnico == idTecnico).OrderByDescending(t => t.FechaCreacion).ToListAsync();
         }
 
         public async Task<Tickets> ObtenerTicketPorId(Guid id)

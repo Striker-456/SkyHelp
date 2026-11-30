@@ -30,7 +30,6 @@ namespace SkyHelp.Controllers
             _auditoriaService = auditoriaService;
         }
 
-        private string? ObtenerIp() => HttpContext.Connection.RemoteIpAddress?.ToString();
 
         private Guid ObtenerIdActor(Guid fallback)
         {
@@ -81,7 +80,8 @@ namespace SkyHelp.Controllers
         // ObtenerUsuarios (el listado completo) es solo para administradores. Solo expone los
         // campos necesarios para mostrar un nombre, nunca el rol, estado de cuenta ni la
         // contraseña (hasheada) que sí trae ObtenerUsuarios.
-        [Authorize]
+        // Solo personal: expone el correo de todos los usuarios, un cliente no debe verlo.
+        [Authorize(Roles = RoleNames.Administrador + "," + RoleNames.Tecnico + "," + RoleNames.Domiciliario)]
         [HttpGet("ObtenerNombres")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -157,7 +157,7 @@ namespace SkyHelp.Controllers
                 await AsegurarRegistroTecnico(usuario.IdRol, usuario.IdUsuario);
                 await AsegurarRegistroDomiciliario(usuario.IdRol, usuario);
                 await _auditoriaService.RegistrarAsync(usuario.IdUsuario, "Crear", "Usuarios", usuario.IdUsuario,
-                    $"Usuario {usuario.Correo} creado.", ObtenerIp());
+                    $"Usuario {usuario.Correo} creado.");
                 return Ok("Usuario Creado Correctamente");
             }
             catch (Exception ex)
@@ -337,7 +337,7 @@ namespace SkyHelp.Controllers
                 await AsegurarRegistroTecnico(usuarioActualizado.IdRol, usuarioActualizado.IdUsuario);
                 await AsegurarRegistroDomiciliario(usuarioActualizado.IdRol, usuarioActualizado);
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(usuario.IdUsuario), "Actualizar", "Usuarios", usuario.IdUsuario,
-                    $"Usuario {usuarioActualizado.Correo} actualizado.", ObtenerIp());
+                    $"Usuario {usuarioActualizado.Correo} actualizado.");
                 return Ok("Usuario Actualizado Correctamente");
             }
             catch (Exception ex)
@@ -372,7 +372,7 @@ namespace SkyHelp.Controllers
                     return BadRequest("No se pudo eliminar al usuario.");
 
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(ID), "Eliminar", "Usuarios", ID,
-                    $"Usuario {usuario.Correo} eliminado (recuperable desde Eliminados).", ObtenerIp());
+                    $"Usuario {usuario.Correo} eliminado (recuperable desde Eliminados).");
                 return Ok("Usuario eliminado correctamente.");
             }
             catch (Exception ex)
@@ -416,7 +416,7 @@ namespace SkyHelp.Controllers
                 foreach (var u in restaurados)
                 {
                     await _auditoriaService.RegistrarAsync(ObtenerIdActor(u.IdUsuario), "Restaurar", "Usuarios", u.IdUsuario,
-                        $"Usuario {u.Correo} restaurado desde Eliminados.", ObtenerIp());
+                        $"Usuario {u.Correo} restaurado desde Eliminados.");
                 }
                 return Ok(new { restaurados = restaurados.Count });
             }
