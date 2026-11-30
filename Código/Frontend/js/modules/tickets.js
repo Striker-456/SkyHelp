@@ -91,7 +91,7 @@ AplicacionSkyHelp.prototype.obtenerContenidoTickets = async function() {
             Api.getTickets(), 
             Api.getEstadosTickets(), 
             Api.getTecnicos().catch(() => []),
-            Api.getUsuarios().catch(() => []),
+            Api.getNombresUsuarios().catch(() => []),
             Api.getDomiciliarios().catch(() => [])
         ];
 
@@ -304,22 +304,28 @@ AplicacionSkyHelp.prototype.verDetalleTicket = async function(id) {
     let tecnicos = datosSkyHelp.tecnicos || [];
     let usuarios = datosSkyHelp.usuarios || [];
     let domiciliarios = datosSkyHelp.domiciliarios || [];
-    
-    // Si no hay técnicos o domiciliarios cargados, cargarlos ahora
-    if (!tecnicos.length || !domiciliarios.length) {
+
+    // Si no hay técnicos, usuarios o domiciliarios cargados, cargarlos ahora. Esto pasa, por
+    // ejemplo, cuando se abre el detalle desde el Dashboard (obtenerContenidoDashboard nunca
+    // carga usuarios) en vez de desde la sección Tickets — sin este respaldo, el nombre del
+    // cliente quedaba en "—" para técnico/domiciliario aunque ObtenerNombres funcione bien.
+    if (!tecnicos.length || !usuarios.length || !domiciliarios.length) {
         try {
             const resultados = await Promise.allSettled([
                 tecnicos.length ? Promise.resolve(tecnicos) : Api.getTecnicos().catch(() => []),
+                usuarios.length ? Promise.resolve(usuarios) : Api.getNombresUsuarios().catch(() => []),
                 domiciliarios.length ? Promise.resolve(domiciliarios) : Api.getDomiciliarios().catch(() => [])
             ]);
             tecnicos = resultados[0].status === 'fulfilled' ? (resultados[0].value || []) : [];
-            domiciliarios = resultados[1].status === 'fulfilled' ? (resultados[1].value || []) : [];
+            usuarios = resultados[1].status === 'fulfilled' ? (resultados[1].value || []) : [];
+            domiciliarios = resultados[2].status === 'fulfilled' ? (resultados[2].value || []) : [];
 
             // Guardar en cache global
             datosSkyHelp.tecnicos = tecnicos;
+            datosSkyHelp.usuarios = usuarios;
             datosSkyHelp.domiciliarios = domiciliarios;
         } catch(e) {
-            console.error('Error cargando técnicos y domiciliarios:', e);
+            console.error('Error cargando técnicos, usuarios y domiciliarios:', e);
         }
     }
 
@@ -401,6 +407,12 @@ const esMiTicketTecnico = esTecnico && miTecnico && ticket.idTecnico === miTecni
                     <div class="etiqueta">DOMICILIARIO ASIGNADO</div>
                     <div class="valor">${domiciliarioNombre}</div>
                 </div>
+                ${ticket.direccionEntrega ? `
+                <div class="info-ticket-item" style="grid-column:1/-1;">
+                    <div class="etiqueta">DIRECCIÓN DE ENTREGA</div>
+                    <div class="valor">${ticket.direccionEntrega}</div>
+                </div>
+                ` : ''}
                 <div class="info-ticket-item">
                     <div class="etiqueta">FECHA DE CREACIÓN</div>
                     <div class="valor">${fecha}</div>
@@ -837,7 +849,7 @@ AplicacionSkyHelp.prototype.mostrarModalNuevoTicket = async function() {
                     <div class="wizard-seccion-titulo">Últimos detalles</div>
                     <p style="color:var(--gris-500);font-size:0.875rem;margin-bottom:1.25rem;">Un administrador asignará el técnico que atenderá tu solicitud.</p>
                     <div class="grupo-formulario">
-                        <label>Dirección de recogida (opcional)</label>
+                        <label>Dirección de entrega (opcional)</label>
                         <input type="text" name="direccion" placeholder="Calle 123 #45-67, Ciudad">
                     </div>
                     <div class="wizard-resumen">
@@ -924,14 +936,15 @@ AplicacionSkyHelp.prototype.guardarNuevoTicket = async function(evento) {
         // El técnico lo asigna el Administrador después (ver mostrarModalAsignarTecnico) — el
         // cliente nunca elige quién lo atiende.
         const nuevoTicket = {
-            descripcion:    datos.get('descripcion'),
-            categoria:      datos.get('categoria'),
-            prioridad:      datos.get('prioridad'),
-            fechaCreacion:  new Date().toISOString(),
-            idEstado:       estadoPendiente.idEstado,
-            idUsuario:      this.usuarioActual.id || '00000000-0000-0000-0000-000000000000',
-            idTecnico:      null,
-            idDomiciliario: null
+            descripcion:      datos.get('descripcion'),
+            categoria:        datos.get('categoria'),
+            prioridad:        datos.get('prioridad'),
+            direccionEntrega: datos.get('direccion') || null,
+            fechaCreacion:    new Date().toISOString(),
+            idEstado:         estadoPendiente.idEstado,
+            idUsuario:        this.usuarioActual.id || '00000000-0000-0000-0000-000000000000',
+            idTecnico:        null,
+            idDomiciliario:   null
         };
 
         await Api.crearTicket(nuevoTicket);

@@ -2,8 +2,8 @@
 using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 using SkyHelp.Context;
 
 #nullable disable
@@ -18,193 +18,81 @@ namespace SkyHelp.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("ProductVersion", "9.0.10")
-                .HasAnnotation("Relational:MaxIdentifierLength", 128);
+                .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
-            SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "citext");
+            NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("SkyHelp.Domiciliarios", b =>
                 {
                     b.Property<Guid>("IdDomiciliario")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("EstadoActividad")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("character varying(20)");
 
                     b.Property<Guid>("IDUsuario")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("NombreCompleto")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("Telefono")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("character varying(20)");
 
                     b.HasKey("IdDomiciliario");
 
-                    b.HasIndex("IDUsuario");
+                    b.HasIndex("IDUsuario")
+                        .IsUnique();
 
                     b.ToTable("Domiciliarios", (string)null);
-                });
-
-            modelBuilder.Entity("SkyHelp.Estadisticas", b =>
-                {
-                    b.Property<Guid>("IdEstadistica")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Datos")
-                        .IsRequired()
-                        .HasColumnType("ntext");
-
-                    b.Property<bool>("ExportadoExcel")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("ExportadoPDF")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime>("FechaFin")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("FechaGeneracion")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("FechaInicio")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("IdUsuario")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Periodo")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("TipoGrafico")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.HasKey("IdEstadistica");
-
-                    b.HasIndex("IdUsuario");
-
-                    b.ToTable("Estadisticas", (string)null);
-                });
-
-            modelBuilder.Entity("SkyHelp.ExportacionesEstadisticas", b =>
-                {
-                    b.Property<Guid>("IdExportado")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ExportadoPor")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime>("FechaExportacion")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Formato")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<Guid>("IdEstadistica")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("IdExportado");
-
-                    b.HasIndex("IdEstadistica");
-
-                    b.ToTable("ExportacionesEstadisticas", (string)null);
-                });
-
-            modelBuilder.Entity("SkyHelp.Models.Articulos", b =>
-                {
-                    b.Property<Guid>("IdArticulo")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<decimal>("CalificacionPromedio")
-                        .HasColumnType("decimal(18, 0)");
-
-                    b.Property<string>("Categoria")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<string>("Contenido")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<DateTime>("FechaPublicacion")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("IdUsuario")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Titulo")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<int>("TotalVistas")
-                        .HasColumnType("int");
-
-                    b.HasKey("IdArticulo");
-
-                    b.HasIndex("IdUsuario");
-
-                    b.ToTable("Articulos", (string)null);
                 });
 
             modelBuilder.Entity("SkyHelp.Models.Auditoria", b =>
                 {
                     b.Property<Guid>("IDLog")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Descripcion")
                         .IsRequired()
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .HasColumnType("character varying(300)");
 
                     b.Property<string>("DireccionIp")
                         .HasMaxLength(45)
-                        .HasColumnType("nvarchar(45)");
+                        .HasColumnType("character varying(45)");
 
                     b.Property<DateTime>("FechaEvento")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid>("IDRegistro")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("IDUsuario")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("TablaAfectada")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("TipoEvento")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("character varying(100)");
 
                     b.HasKey("IDLog");
 
@@ -217,81 +105,84 @@ namespace SkyHelp.Migrations
                 {
                     b.Property<Guid>("IdEstado")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Descripcion")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("NombreEstado")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.HasKey("IdEstado");
 
+                    b.HasIndex("NombreEstado")
+                        .IsUnique();
+
                     b.ToTable("EstadosTickets", (string)null);
-                });
 
-            modelBuilder.Entity("SkyHelp.Models.Evaluaciones", b =>
-                {
-                    b.Property<Guid>("IdEvaluacion")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<int>("Calificacion")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Comentario")
-                        .IsRequired()
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
-
-                    b.Property<DateTime>("FechaEvaluacion")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("IdTicket")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("IdUsuario")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("IdEvaluacion");
-
-                    b.HasIndex("IdTicket");
-
-                    b.HasIndex("IdUsuario");
-
-                    b.ToTable("Evaluaciones", (string)null);
+                    b.HasData(
+                        new
+                        {
+                            IdEstado = new Guid("66666666-6666-6666-6666-666666666666"),
+                            Descripcion = "Ticket recién creado, aún sin atender.",
+                            NombreEstado = "Abierto"
+                        },
+                        new
+                        {
+                            IdEstado = new Guid("77777777-7777-7777-7777-777777777777"),
+                            Descripcion = "Ticket en espera de diagnóstico o de una acción posterior.",
+                            NombreEstado = "Pendiente"
+                        },
+                        new
+                        {
+                            IdEstado = new Guid("88888888-8888-8888-8888-888888888888"),
+                            Descripcion = "El pedido asociado al ticket se está preparando para su entrega.",
+                            NombreEstado = "En preparacion"
+                        },
+                        new
+                        {
+                            IdEstado = new Guid("99999999-9999-9999-9999-999999999999"),
+                            Descripcion = "El domiciliario va en camino a entregar el pedido.",
+                            NombreEstado = "En ruta"
+                        },
+                        new
+                        {
+                            IdEstado = new Guid("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+                            Descripcion = "El ticket fue atendido y cerrado.",
+                            NombreEstado = "Resuelto"
+                        });
                 });
 
             modelBuilder.Entity("SkyHelp.Models.PasswordResetToken", b =>
                 {
                     b.Property<Guid>("IdToken")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("FechaExpiracion")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime?>("FechaUso")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid>("IdUsuario")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("SolicitadoDesdeIp")
                         .HasMaxLength(45)
-                        .HasColumnType("nvarchar(45)");
+                        .HasColumnType("character varying(45)");
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
                         .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
+                        .HasColumnType("character varying(64)");
 
                     b.HasKey("IdToken");
 
@@ -307,28 +198,28 @@ namespace SkyHelp.Migrations
                 {
                     b.Property<Guid>("IdProgreso")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Descripcion")
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Etapa")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("character varying(100)");
 
                     b.Property<DateTime>("FechaRegistro")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid?>("IdTecnico")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("IdTicket")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<int>("Porcentaje")
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
                     b.HasKey("IdProgreso");
 
@@ -343,39 +234,39 @@ namespace SkyHelp.Migrations
                 {
                     b.Property<Guid>("IdReporte")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Datos")
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("text");
 
                     b.Property<string>("Descripcion")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("character varying(500)");
 
                     b.Property<DateTime>("FechaGeneracion")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid>("IdOrigen")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("IdUsuario")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("OrigenTabla")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("TipoReporte")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Titulo")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.HasKey("IdReporte");
 
@@ -388,90 +279,123 @@ namespace SkyHelp.Migrations
                 {
                     b.Property<Guid>("IDRol")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Descripcion")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("NombreRol")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.HasKey("IDRol");
 
+                    b.HasIndex("NombreRol")
+                        .IsUnique();
+
                     b.ToTable("Roles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            IDRol = new Guid("11111111-1111-1111-1111-111111111111"),
+                            Descripcion = "Administrador del sistema, con acceso total.",
+                            NombreRol = "Administrador"
+                        },
+                        new
+                        {
+                            IDRol = new Guid("22222222-2222-2222-2222-222222222222"),
+                            Descripcion = "Técnico encargado del diagnóstico y soporte de tickets.",
+                            NombreRol = "Tecnico"
+                        },
+                        new
+                        {
+                            IDRol = new Guid("33333333-3333-3333-3333-333333333333"),
+                            Descripcion = "Domiciliario encargado de la entrega de pedidos.",
+                            NombreRol = "Domiciliario"
+                        },
+                        new
+                        {
+                            IDRol = new Guid("44444444-4444-4444-4444-444444444444"),
+                            Descripcion = "Cliente que reporta tickets de soporte.",
+                            NombreRol = "Usuario"
+                        });
                 });
 
             modelBuilder.Entity("SkyHelp.Models.Tickets", b =>
                 {
                     b.Property<Guid>("IdTicket")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Categoria")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("Descripcion")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("Diagnostico")
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("DireccionEntrega")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("FallaEncontrada")
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .HasColumnType("character varying(300)");
 
                     b.Property<DateTime?>("FechaCierre")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("FechaCreacion")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime?>("FechaDiagnostico")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid?>("IdDomiciliario")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("IdEstado")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("IdTecnico")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("IdUsuario")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<int>("NumeroTicket")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("NumeroTicket"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("NumeroTicket"));
 
                     b.Property<string>("Observaciones")
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("character varying(500)");
 
                     b.Property<string>("Prioridad")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("PruebasRealizadas")
                         .HasMaxLength(300)
-                        .HasColumnType("nvarchar(300)");
+                        .HasColumnType("character varying(300)");
 
                     b.Property<string>("Recomendaciones")
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("character varying(500)");
 
                     b.HasKey("IdTicket");
 
@@ -493,128 +417,106 @@ namespace SkyHelp.Migrations
                 {
                     b.Property<Guid>("IdUsuario")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Contrasena")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Correo")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("citext");
 
                     b.Property<string>("EstadoCuenta")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.Property<DateTime?>("FechaEliminacion")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid>("IdRol")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("NombreCompleto")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("NombreUsuarios")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.Property<string>("Telefono")
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("character varying(20)");
 
                     b.HasKey("IdUsuario");
+
+                    b.HasIndex("Correo")
+                        .IsUnique();
 
                     b.HasIndex("IdRol");
 
                     b.ToTable("Usuarios", (string)null);
-                });
 
-            modelBuilder.Entity("SkyHelp.Notificaciones", b =>
-                {
-                    b.Property<Guid>("IdNotificacion")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Contenido")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<DateTime>("FechaEnvio")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("IDTicket")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("IdUsuario")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<bool>("Leido")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("MedioEnvio")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.HasKey("IdNotificacion");
-
-                    b.HasIndex("IDTicket");
-
-                    b.HasIndex("IdUsuario");
-
-                    b.ToTable("Notificaciones", (string)null);
+                    b.HasData(
+                        new
+                        {
+                            IdUsuario = new Guid("55555555-5555-5555-5555-555555555555"),
+                            Contrasena = "$2a$11$iZtHw38ztzeNAfWiTfmQ9e8aig.dwYG/xb60VDRNYgZI5UKIPIemO",
+                            Correo = "admin@skyhelp.com",
+                            EstadoCuenta = "Activo",
+                            IdRol = new Guid("11111111-1111-1111-1111-111111111111"),
+                            NombreCompleto = "Administrador SkyHelp",
+                            NombreUsuarios = "admin"
+                        });
                 });
 
             modelBuilder.Entity("SkyHelp.Pedidos", b =>
                 {
                     b.Property<Guid>("IdPedido")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<string>("DireccionEntrega")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("character varying(200)");
 
                     b.Property<string>("EstadoPedido")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("character varying(50)");
 
                     b.Property<DateTime?>("FechaEntrega")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<DateTime>("FechaPedido")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid>("IdDomiciliario")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid?>("IdTicket")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("IdUsuario")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<int>("NumeroPedido")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
+                        .HasColumnType("integer");
 
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("NumeroPedido"));
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("NumeroPedido"));
 
                     b.Property<string>("Observaciones")
                         .IsRequired()
                         .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasColumnType("character varying(500)");
 
                     b.HasKey("IdPedido");
 
@@ -632,17 +534,18 @@ namespace SkyHelp.Migrations
                 {
                     b.Property<Guid>("IdTecnico")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.Property<DateTime>("FechaRegistro")
-                        .HasColumnType("datetime2");
+                        .HasColumnType("timestamp without time zone");
 
                     b.Property<Guid>("IdUsuario")
-                        .HasColumnType("uniqueidentifier");
+                        .HasColumnType("uuid");
 
                     b.HasKey("IdTecnico");
 
-                    b.HasIndex("IdUsuario");
+                    b.HasIndex("IdUsuario")
+                        .IsUnique();
 
                     b.ToTable("Tecnicos", (string)null);
                 });
@@ -658,65 +561,13 @@ namespace SkyHelp.Migrations
                     b.Navigation("Usuario");
                 });
 
-            modelBuilder.Entity("SkyHelp.Estadisticas", b =>
-                {
-                    b.HasOne("SkyHelp.Models.Usuarios", "Usuario")
-                        .WithMany("Estadisticas")
-                        .HasForeignKey("IdUsuario")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Usuario");
-                });
-
-            modelBuilder.Entity("SkyHelp.ExportacionesEstadisticas", b =>
-                {
-                    b.HasOne("SkyHelp.Estadisticas", "Estadistica")
-                        .WithMany("ExportacionesEstadisticas")
-                        .HasForeignKey("IdEstadistica")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Estadistica");
-                });
-
-            modelBuilder.Entity("SkyHelp.Models.Articulos", b =>
-                {
-                    b.HasOne("SkyHelp.Models.Usuarios", "Usuario")
-                        .WithMany("Articulos")
-                        .HasForeignKey("IdUsuario")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Usuario");
-                });
-
             modelBuilder.Entity("SkyHelp.Models.Auditoria", b =>
                 {
                     b.HasOne("SkyHelp.Models.Usuarios", "Usuario")
                         .WithMany("Auditorias")
                         .HasForeignKey("IDUsuario")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.Navigation("Usuario");
-                });
-
-            modelBuilder.Entity("SkyHelp.Models.Evaluaciones", b =>
-                {
-                    b.HasOne("SkyHelp.Models.Tickets", "Ticket")
-                        .WithMany("Evaluaciones")
-                        .HasForeignKey("IdTicket")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("SkyHelp.Models.Usuarios", "Usuario")
-                        .WithMany("Evaluaciones")
-                        .HasForeignKey("IdUsuario")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Ticket");
 
                     b.Navigation("Usuario");
                 });
@@ -736,8 +587,7 @@ namespace SkyHelp.Migrations
                 {
                     b.HasOne("SkyHelp.Tecnicos", "Tecnico")
                         .WithMany()
-                        .HasForeignKey("IdTecnico")
-                        .OnDelete(DeleteBehavior.SetNull);
+                        .HasForeignKey("IdTecnico");
 
                     b.HasOne("SkyHelp.Models.Tickets", "Ticket")
                         .WithMany("ProgresoTickets")
@@ -755,7 +605,7 @@ namespace SkyHelp.Migrations
                     b.HasOne("SkyHelp.Models.Usuarios", "Usuario")
                         .WithMany("Reportes")
                         .HasForeignKey("IdUsuario")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Usuario");
@@ -770,7 +620,7 @@ namespace SkyHelp.Migrations
                     b.HasOne("SkyHelp.Models.EstadosTicket", "EstadoTicket")
                         .WithMany("Tickets")
                         .HasForeignKey("IdEstado")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("SkyHelp.Tecnicos", "Tecnico")
@@ -797,29 +647,10 @@ namespace SkyHelp.Migrations
                     b.HasOne("SkyHelp.Models.Roles", "Rol")
                         .WithMany("Usuario")
                         .HasForeignKey("IdRol")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Rol");
-                });
-
-            modelBuilder.Entity("SkyHelp.Notificaciones", b =>
-                {
-                    b.HasOne("SkyHelp.Models.Tickets", "Ticket")
-                        .WithMany()
-                        .HasForeignKey("IDTicket")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("SkyHelp.Models.Usuarios", "Usuario")
-                        .WithMany("Notificaciones")
-                        .HasForeignKey("IdUsuario")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Ticket");
-
-                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("SkyHelp.Pedidos", b =>
@@ -833,7 +664,7 @@ namespace SkyHelp.Migrations
                     b.HasOne("SkyHelp.Models.Usuarios", "Usuario")
                         .WithMany("Pedidos")
                         .HasForeignKey("IdUsuario")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Domiciliario");
@@ -859,11 +690,6 @@ namespace SkyHelp.Migrations
                     b.Navigation("Tickets");
                 });
 
-            modelBuilder.Entity("SkyHelp.Estadisticas", b =>
-                {
-                    b.Navigation("ExportacionesEstadisticas");
-                });
-
             modelBuilder.Entity("SkyHelp.Models.EstadosTicket", b =>
                 {
                     b.Navigation("Tickets");
@@ -876,24 +702,14 @@ namespace SkyHelp.Migrations
 
             modelBuilder.Entity("SkyHelp.Models.Tickets", b =>
                 {
-                    b.Navigation("Evaluaciones");
-
                     b.Navigation("ProgresoTickets");
                 });
 
             modelBuilder.Entity("SkyHelp.Models.Usuarios", b =>
                 {
-                    b.Navigation("Articulos");
-
                     b.Navigation("Auditorias");
 
                     b.Navigation("Domiciliarios");
-
-                    b.Navigation("Estadisticas");
-
-                    b.Navigation("Evaluaciones");
-
-                    b.Navigation("Notificaciones");
 
                     b.Navigation("Pedidos");
 

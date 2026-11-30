@@ -29,11 +29,6 @@ namespace SkyHelp.Repositories
             return await _context.Tickets.Where(t => t.IdTecnico == idTecnico).ToListAsync();
         }
 
-        public async Task<List<Tickets>> ObtenerTicketsPorDomiciliario(Guid idDomiciliario)
-        {
-            return await _context.Tickets.Where(t => t.IdDomiciliario == idDomiciliario).ToListAsync();
-        }
-
         public async Task<Tickets> ObtenerTicketPorId(Guid id)
         {
             return await _context.Tickets.FirstOrDefaultAsync(x => x.IdTicket == id);

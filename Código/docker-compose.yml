@@ -10,8 +10,15 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
+      - ConnectionStrings__SQL=Host=postgres;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      - Jwt__Key=${JWT_KEY}
+      - Jwt__Issuer=SkyHelp
+      - Jwt__Audience=SkyHelpClientes
+      # Aplica las migraciones de EF Core al arrancar (crea la BD desde cero la primera vez).
+      - Database__MigrarAlIniciar=true
     depends_on:
-      - sqlserver
+      postgres:
+        condition: service_healthy
 
   skyhelp-front:
     build:
@@ -22,11 +29,22 @@ services:
     depends_on:
       - skyhelp-api
 
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
+  postgres:
+    image: postgres:16
     container_name: skyhelp-db
     environment:
-      SA_PASSWORD: "${SA_PASSWORD}"
-      ACCEPT_EULA: "Y"
+      POSTGRES_DB: "${POSTGRES_DB}"
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
     ports:
-      - "1433:1433"
+      - "5432:5432"
+    volumes:
+      - skyhelp-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  skyhelp-pgdata:

@@ -19,12 +19,14 @@ namespace SkyHelp.Controllers
         private readonly IUsuariosRepository _UsuariosRepository;
         private readonly IRolRepository _rolRepository;
         private readonly ITecnicosRepository _tecnicosRepository;
+        private readonly IDomiciliariosRepository _domiciliariosRepository;
         private readonly IAuditoriaService _auditoriaService;
-        public UsuariosController(IUsuariosRepository usuariosRepository, IRolRepository rolRepository, ITecnicosRepository tecnicosRepository, IAuditoriaService auditoriaService)// Constructor de la clase con inyección de dependencia
+        public UsuariosController(IUsuariosRepository usuariosRepository, IRolRepository rolRepository, ITecnicosRepository tecnicosRepository, IDomiciliariosRepository domiciliariosRepository, IAuditoriaService auditoriaService)// Constructor de la clase con inyección de dependencia
         {
             _UsuariosRepository = usuariosRepository;// inyección de dependencia del repositorio de usuarios
             _rolRepository = rolRepository;
             _tecnicosRepository = tecnicosRepository;
+            _domiciliariosRepository = domiciliariosRepository;
             _auditoriaService = auditoriaService;
         }
 
@@ -50,45 +52,51 @@ namespace SkyHelp.Controllers
                 await _tecnicosRepository.CrearTecnico(new Tecnicos { IdUsuario = idUsuario, FechaRegistro = DateTime.Now });
         }
 
-        [Authorize]
-        [HttpGet("ObtnerUsuariosPorCorreo")]// Definiendo que este método responde a solicitudes GET)
-        [ProducesResponseType(StatusCodes.Status200OK)]// Indicando que este método puede retornar un estado 200 OK
-        [ProducesResponseType(StatusCodes.Status404NotFound)]// Indicando que este método puede retornar un estado 404 Not Found
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]// Indicando que este método puede retornar un estado 500 Internal Server Error
-
-        public async Task<IActionResult> ObtenerUsuariosPorCorreo(string Correo)// Método para obtener usuarios por correo
+        // Mismo propósito que AsegurarRegistroTecnico, para el rol Domiciliario: sin esto, un
+        // usuario al que se le cambia el rol a Domiciliario (al crearlo o al editarlo) nunca
+        // aparece en la tabla Domiciliarios ni en el panel de administración de domiciliarios.
+        private async Task AsegurarRegistroDomiciliario(Guid idRol, Usuarios usuario)
         {
-            try
+            var rol = await _rolRepository.ObtenerRolesPorID(idRol);
+            if (rol == null || RoleClaimMapper.ToJwtRole(rol.NombreRol) != RoleNames.Domiciliario)
+                return;
+
+            var existente = await _domiciliariosRepository.ObtenerDomiciliarioPorIdUsuario(usuario.IdUsuario);
+            if (existente == null)
             {
-                var usuarios = await _UsuariosRepository.ObtenerUsuarioPorCorreo(Correo);// Llamando al método del repositorio para obtener los usuarios por correo
-                if (usuarios == null) // Verificando si el usuario existe
+                await _domiciliariosRepository.CrearDomiciliario(new Domiciliarios
                 {
-                    return NotFound("Usuario no encontrado."); // Retornando una respuesta HTTP 404 si no se encuentra el usuario
-                }
-                return Ok(usuarios); // Retornando una respuesta HTTP 200 con el usuario encontrado
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(StatusCodes.Status500InternalServerError, "Error al obtener el usuario."); // Retornando una respuesta HTTP 500 en caso de error
+                    IDUsuario = usuario.IdUsuario,
+                    NombreCompleto = usuario.NombreCompleto,
+                    Telefono = string.IsNullOrWhiteSpace(usuario.Telefono) ? "Sin registrar" : usuario.Telefono,
+                    Email = usuario.Correo,
+                    EstadoActividad = "Activo"
+                });
             }
         }
 
-
+        // Versión en lote de lo que antes era ObtenerNombrePorId: cualquier usuario autenticado (no solo admin)
+        // puede resolver nombres de otros usuarios por Id — la necesitan, por ejemplo, un técnico
+        // o domiciliario para mostrar el nombre del cliente en sus tickets/entregas, ya que
+        // ObtenerUsuarios (el listado completo) es solo para administradores. Solo expone los
+        // campos necesarios para mostrar un nombre, nunca el rol, estado de cuenta ni la
+        // contraseña (hasheada) que sí trae ObtenerUsuarios.
         [Authorize]
-        [HttpGet("ObtenerNombrePorId")]
+        [HttpGet("ObtenerNombres")]
         [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> ObtenerNombrePorId(Guid id)
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> ObtenerNombres()
         {
             try
             {
-                var usuario = await _UsuariosRepository.ObtenerUsuario(id);
-                if (usuario == null) return NotFound();
-                return Ok(new { usuario.IdUsuario, usuario.NombreCompleto, usuario.Correo });
+                var usuarios = await _UsuariosRepository.ObtenerUsuarios();
+                var nombres = (usuarios ?? new List<Usuarios>())
+                    .Select(u => new { u.IdUsuario, u.NombreCompleto, u.NombreUsuarios, u.Correo });
+                return Ok(nombres);
             }
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, "Error al obtener el usuario.");
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error al obtener los nombres de usuarios.");
             }
         }
 
@@ -109,35 +117,6 @@ namespace SkyHelp.Controllers
             }
         }
 
-        [Authorize]
-        [HttpGet("ObtenerUsuarioPorID")]// Definiendo que este método responde a solicitudes GET
-        [ProducesResponseType(StatusCodes.Status200OK)]// Indicando que este método puede retornar un estado 200 OK
-        [ProducesResponseType(StatusCodes.Status404NotFound)]// Indicando que este método puede retornar un estado 404 Not Found
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]// Indicando que este método puede retornar un estado 500 Internal Server Error
-
-        public async Task<IActionResult> ObtenerUsuarioPorId (Guid ID) // Metodo para Obtener Usuario pro ID
-        {
-            try
-            {
-                var usuario = await _UsuariosRepository.ObtenerUsuario(ID); // Llamando al metodo del repositorio para obtener el usuario por ID
-                if (usuario == null) // Verificando si el usuario existe
-                {
-                    return NotFound("Usuario no encontrado."); // Retornando una respuesta HTTP 404 si no se encuentra el usuario
-                }
-                if (!User.IsInRole(RoleNames.Administrador))
-                {
-                    var self = await _UsuariosRepository.ObtenerUsuarioPorCorreo(User.Identity?.Name ?? "");
-                    if (self == null || self.IdUsuario != ID)
-                        return Forbid();
-                }
-                return Ok(usuario); // Retornando una respuesta HTTP 200 con el usuario encontrado
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(StatusCodes.Status500InternalServerError, "Error al obtener el usuario."); // Retornando una respuesta HTTP 500 en caso de error
-            }
-        }
-        
         [AllowAnonymous]
         [EnableRateLimiting("auth")]
         [HttpPost("CrearUsuario")]// Definiendo que este método responde a solicitudes GET
@@ -171,6 +150,7 @@ namespace SkyHelp.Controllers
                     return BadRequest("No se puede Crear Usuario");
                 }
                 await AsegurarRegistroTecnico(usuario.IdRol, usuario.IdUsuario);
+                await AsegurarRegistroDomiciliario(usuario.IdRol, usuario);
                 await _auditoriaService.RegistrarAsync(usuario.IdUsuario, "Crear", "Usuarios", usuario.IdUsuario,
                     $"Usuario {usuario.Correo} creado.", ObtenerIp());
                 return Ok("Usuario Creado Correctamente");
@@ -346,6 +326,7 @@ namespace SkyHelp.Controllers
                     return BadRequest("No se puede Actualizar Usuario");
                 }
                 await AsegurarRegistroTecnico(usuarioActualizado.IdRol, usuarioActualizado.IdUsuario);
+                await AsegurarRegistroDomiciliario(usuarioActualizado.IdRol, usuarioActualizado);
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(usuario.IdUsuario), "Actualizar", "Usuarios", usuario.IdUsuario,
                     $"Usuario {usuarioActualizado.Correo} actualizado.", ObtenerIp());
                 return Ok("Usuario Actualizado Correctamente");
@@ -507,11 +488,6 @@ public class ActualizarPerfilRequest
 public class RestaurarUsuariosRequest
 {
     public List<Guid> Ids { get; set; } = new();
-}
-
-public class CambiarContrasenaRequest
-{
-    public string NuevaContrasena { get; set; } = string.Empty;
 }
 
 public class CambiarContrasenaConVerificacionRequest

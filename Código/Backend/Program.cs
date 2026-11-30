@@ -8,6 +8,9 @@ using Microsoft.OpenApi.Models;
 using System.Security.Cryptography.Xml;
 using System.Text;
 
+// PostgreSQL: conservar la semántica de fechas de SQL Server (ver SkyHelpContext).
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
 QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -140,6 +143,23 @@ builder.Services.AddAuthentication(x =>
 });
 
 var app = builder.Build();
+
+// Opcional (activado en docker-compose): aplica las migraciones pendientes al arrancar.
+if (app.Configuration.GetValue<bool>("Database:MigrarAlIniciar"))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<SkyHelpContext>().Database.Migrate();
+}
+
+// Aplica migraciones pendientes al arrancar. Necesario para contenedores (docker-compose): un
+// SQL Server recién levantado no tiene la base SkyHelp ni sus tablas hasta que algo las crea, y
+// aquí no hay un paso separado que corra `dotnet ef database update`. Migrate() es seguro de
+// llamar siempre: no hace nada si ya está al día.
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<SkyHelp.Context.SkyHelpContext>();
+    db.Database.Migrate();
+}
 
 // Red de seguridad: cualquier excepción no controlada por un try/catch local
 // (o que se les escape) termina aquí en vez de tumbar la respuesta sin registro.

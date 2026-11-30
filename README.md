@@ -1,12 +1,14 @@
-# SkyHelp CRM
 
+# SkyHelp CRM
 Sistema CRM para gestión de tickets de soporte técnico, reparación y entrega de equipos electrónicos.
 
+#URL
+https://sky-help-fronted.vercel.app/#tickets 
 ## Estructura del repositorio
 
 ```
 Código/
-├── Backend/     API .NET 8 (Controllers → Services/Repositories → DTOs, EF Core + SQL Server)
+├── Backend/     API .NET 8 (Controllers → Services/Repositories → DTOs, EF Core + PostgreSQL)
 ├── Frontend/    Frontend vanilla JS (sin build step), un módulo por dominio en js/modules/
 ├── docker-compose.yml
 └── .env.example
@@ -26,9 +28,13 @@ cd Código/Backend
 dotnet user-secrets set "Jwt:Key" "<clave-de-al-menos-32-caracteres>"
 dotnet user-secrets set "Jwt:Issuer" "SkyHelp"
 dotnet user-secrets set "Jwt:Audience" "SkyHelpClientes"
-dotnet user-secrets set "ConnectionStrings:SQL" "<tu-connection-string>"
+dotnet user-secrets set "ConnectionStrings:SQL" "Host=localhost;Port=5432;Database=skyhelp;Username=<usuario>;Password=<contraseña>"
+dotnet ef database update   # crea la BD desde cero: tablas, roles, estados y admin inicial
 dotnet run
 ```
+
+Base de datos: **PostgreSQL** (13 o superior; usa la extensión `citext`, que el usuario dueño de la BD
+puede crear sin ser superusuario). Admin inicial del seed: `admin@skyhelp.com`.
 
 La API queda en `http://localhost:5191`, con Swagger habilitado en entorno de desarrollo.
 
@@ -47,8 +53,8 @@ npx http-server -p 5500
 
 ```bash
 cd Código
-cp .env.example .env   # completar SA_PASSWORD
-docker-compose up
+cp .env.example .env   # completar POSTGRES_PASSWORD y JWT_KEY
+docker-compose up       # la API aplica las migraciones al arrancar
 ```
 
 ## Arquitectura

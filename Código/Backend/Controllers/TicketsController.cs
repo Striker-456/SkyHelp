@@ -17,7 +17,6 @@ namespace SkyHelp.Controllers
         private readonly ITecnicosRepository _tecnicosRepository;
         private readonly IDomiciliariosRepository _domiciliariosRepository;
         private readonly IProgresoTicketsRepository _progresoTicketsRepository;
-        private readonly INotificacionesRepository _notificacionesRepository;
         private readonly IAuditoriaService _auditoriaService;
 
         public TicketsController(
@@ -25,14 +24,12 @@ namespace SkyHelp.Controllers
             ITecnicosRepository tecnicosRepository,
             IDomiciliariosRepository domiciliariosRepository,
             IProgresoTicketsRepository progresoTicketsRepository,
-            INotificacionesRepository notificacionesRepository,
             IAuditoriaService auditoriaService)
         {
             _ticketsRepository = ticketsRepository;
             _tecnicosRepository = tecnicosRepository;
             _domiciliariosRepository = domiciliariosRepository;
             _progresoTicketsRepository = progresoTicketsRepository;
-            _notificacionesRepository = notificacionesRepository;
             _auditoriaService = auditoriaService;
         }
 
@@ -65,22 +62,6 @@ namespace SkyHelp.Controllers
             }
 
             return false;
-        }
-
-        // Notificaciones.Contenido está limitado a 50 caracteres en BD; se trunca en vez de fallar.
-        private static string TruncarTexto(string texto, int max) =>
-            texto.Length <= max ? texto : texto.Substring(0, max - 1) + "…";
-
-        private async Task NotificarClienteAsync(Tickets ticket, string contenido)
-        {
-            var notificacion = new Notificaciones
-            {
-                IdUsuario = ticket.IdUsuario,
-                Contenido = TruncarTexto(contenido, 50),
-                MedioEnvio = "Sistema",
-                IDTicket = ticket.IdTicket
-            };
-            await _notificacionesRepository.CrearNotificacion(notificacion);
         }
 
         // Resuelve el IdTecnico del actor autenticado cuando es un técnico (para dejar constancia de
@@ -124,28 +105,6 @@ namespace SkyHelp.Controllers
                     return NotFound("No hay registro de técnico vinculado a este usuario.");
 
                 var lista = await _ticketsRepository.ObtenerTicketsPorTecnico(tecnico.IdTecnico);
-                return Ok(lista);
-            }
-            catch (Exception)
-            {
-                return StatusCode(StatusCodes.Status500InternalServerError, "Error al obtener los tickets asignados.");
-            }
-        }
-
-        [Authorize]
-        [HttpGet("ObtenerTicketsAsignadosDomiciliario")]
-        public async Task<IActionResult> ObtenerTicketsAsignadosDomiciliario(Guid idDomiciliario)
-        {
-            try
-            {
-                if (!User.IsInRole(RoleNames.Administrador))
-                {
-                    var domiciliario = await _domiciliariosRepository.ObtenerDomiciliarioPorIdUsuario(ObtenerIdActor());
-                    if (domiciliario == null || domiciliario.IdDomiciliario != idDomiciliario)
-                        return Forbid();
-                }
-
-                var lista = await _ticketsRepository.ObtenerTicketsPorDomiciliario(idDomiciliario);
                 return Ok(lista);
             }
             catch (Exception)
@@ -349,7 +308,6 @@ namespace SkyHelp.Controllers
 
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Actualizar", "Tickets", request.IdTicket,
                     $"Diagnóstico iniciado para el ticket #{ticket.NumeroTicket}.", ObtenerIp());
-                await NotificarClienteAsync(ticket, $"Ticket #{ticket.NumeroTicket}: diagnóstico iniciado (10%).");
                 return Ok("Diagnóstico iniciado exitosamente.");
             }
             catch (Exception)
@@ -455,7 +413,6 @@ namespace SkyHelp.Controllers
 
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Actualizar", "Tickets", request.IdTicket,
                     $"Progreso del ticket #{ticket.NumeroTicket} actualizado a {request.Porcentaje}% ({request.Etapa}).", ObtenerIp());
-                await NotificarClienteAsync(ticket, $"Ticket #{ticket.NumeroTicket}: {request.Porcentaje}% - {request.Etapa}");
                 return Ok("Progreso actualizado exitosamente.");
             }
             catch (Exception)
@@ -508,7 +465,6 @@ namespace SkyHelp.Controllers
 
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Actualizar", "Tickets", request.IdTicket,
                     $"Diagnóstico finalizado para el ticket #{ticket.NumeroTicket} (100%).", ObtenerIp());
-                await NotificarClienteAsync(ticket, $"Ticket #{ticket.NumeroTicket}: diagnóstico finalizado (100%).");
                 return Ok("Diagnóstico finalizado exitosamente.");
             }
             catch (Exception)
@@ -552,22 +508,6 @@ namespace SkyHelp.Controllers
             }
         }
 
-        [Authorize]
-        [HttpPost("ComentarioTicket")]
-        public async Task<IActionResult> ComentarioTicket([FromBody] ComentarioTicketRequest body)
-        {
-            var idStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (string.IsNullOrEmpty(idStr) || !Guid.TryParse(idStr, out var idUsuario))
-                return Unauthorized();
-
-            var tecnico = await _tecnicosRepository.ObtenerTecnicoPorIdUsuario(idUsuario);
-            var ticket = await _ticketsRepository.ObtenerTicketPorId(body.IdTicket);
-            if (tecnico == null || ticket == null || ticket.IdTecnico != tecnico.IdTecnico)
-                return Forbid();
-
-            return Ok(new { mensaje = "Comentario aceptado; enlazar persistencia cuando exista el modelo.", texto = body.Texto });
-        }
-
         [Authorize(Roles = RoleNames.Administrador)]
         [HttpDelete("EliminarTicket")]
         public async Task<IActionResult> EliminarTicket(Guid Id)
@@ -598,12 +538,6 @@ namespace SkyHelp.Controllers
     {
         public Guid IdTicket { get; set; }
         public Guid IdEstado { get; set; }
-    }
-
-    public class ComentarioTicketRequest
-    {
-        public Guid IdTicket { get; set; }
-        public string Texto { get; set; } = "";
     }
 
     public class AsignarTecnicoRequest

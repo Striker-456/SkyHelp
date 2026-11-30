@@ -59,36 +59,6 @@ namespace SkyHelp.Controllers
             return await LoginInternal(login, requiredRoleName: null);
         }
 
-        [HttpPost("login-admin")]
-        public async Task<IActionResult> LoginAdmin([FromBody] Login login)
-        {
-            return await LoginInternal(login, requiredRoleName: RoleNames.Administrador);
-        }
-
-        [HttpPost("login-usuario")]
-        public async Task<IActionResult> LoginUsuario([FromBody] Login login)
-        {
-            return await LoginInternal(login, requiredRoleName: RoleNames.Usuario);
-        }
-
-        [HttpPost("login-cliente")]
-        public async Task<IActionResult> LoginCliente([FromBody] Login login)
-        {
-            return await LoginInternal(login, requiredRoleName: RoleNames.Usuario);
-        }
-
-        [HttpPost("login-tecnico")]
-        public async Task<IActionResult> LoginTecnico([FromBody] Login login)
-        {
-            return await LoginInternal(login, requiredRoleName: RoleNames.Tecnico);
-        }
-
-        [HttpPost("login-domiciliario")]
-        public async Task<IActionResult> LoginDomiciliario([FromBody] Login login)
-        {
-            return await LoginInternal(login, requiredRoleName: RoleNames.Domiciliario);
-        }
-
         // ------------------------------------------------------- RESTABLECIMIENTO DE CONTRASEÑA
         // (Rate limit "auth" heredado del atributo de la clase.)
 
@@ -174,12 +144,6 @@ namespace SkyHelp.Controllers
                 return Unauthorized("No se encontró el rol del usuario.");
 
             var jwtRole = RoleClaimMapper.ToJwtRole(rol.NombreRol);
-
-            if (!string.IsNullOrWhiteSpace(requiredRoleName))
-            {
-                if (!string.Equals(jwtRole, requiredRoleName, StringComparison.Ordinal))
-                    return Unauthorized($"El usuario no tiene el rol requerido: {requiredRoleName}.");
-            }
 
             // Keep encoding consistent with Program.cs (Jwt:Key)
             var secretKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(_configuration["Jwt:Key"]));

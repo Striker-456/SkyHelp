@@ -51,7 +51,7 @@ namespace SkyHelp.Services
 
             var correoNormalizado = correo.Trim().ToLowerInvariant();
             var usuario = await _context.Usuarios
-                .FirstOrDefaultAsync(u => u.Correo.ToLower() == correoNormalizado, cancellationToken);
+                .FirstOrDefaultAsync(u => u.Correo == correoNormalizado, cancellationToken); // citext: sin distinguir mayúsculas
 
             if (usuario == null)
             {

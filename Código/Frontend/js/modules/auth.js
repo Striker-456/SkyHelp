@@ -66,7 +66,8 @@ AplicacionSkyHelp.prototype.manejarRegistro = async function(evento) {
         // puede asignar otro tipo de usuario (Técnico, Domiciliario, Administrador)
         // desde el panel de Gestión de Usuarios.
         const roles = await Api.getRoles();
-        const rol = roles.find(r => normalizarTexto(r.nombreRol) === normalizarTexto('cliente'));
+        // El rol de cliente se llama "Usuario" en el seed de la BD (y "Cliente" en BDs antiguas).
+        const rol = roles.find(r => ['cliente', 'usuario'].includes(normalizarTexto(r.nombreRol)));
         if (!rol) throw new Error('No se encontró el rol Cliente');
 
         const nuevoUsuario = {
