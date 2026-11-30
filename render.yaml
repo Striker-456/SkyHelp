@@ -6,8 +6,8 @@ services:
     name: skyhelp-api
     runtime: docker
     plan: free
-    # Elegir la misma zona que el proyecto de Supabase (East US / North Virginia).
-    region: virginia
+    # Zona de Render; conviene que Supabase esté en la misma o cercana (West US / Oregon).
+    region: oregon
     dockerfilePath: ./Codigo/Backend/Dockerfile
     dockerContext: ./Codigo/Backend
     healthCheckPath: /salud

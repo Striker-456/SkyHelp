@@ -16,7 +16,7 @@ Usuario ──► Vercel (frontend estático) ──► Render (API .NET en Dock
 ## 1. Supabase (base de datos)
 
 1. <https://supabase.com> → **New project**.
-   - Región: **East US (North Virginia)** (la misma zona que Render `virginia`, menos latencia).
+   - Región: **West US (Oregon)** (la misma zona que Render `oregon` en `render.yaml`, menos latencia).
    - Guardar la **contraseña de la base**. Evitar `;` y comillas en ella.
 2. **Database → Extensions**: verificar que **citext** esté disponible (la migración la activa sola;
    si falla al arrancar, activarla aquí a mano).
@@ -37,7 +37,7 @@ Usuario ──► Vercel (frontend estático) ──► Render (API .NET en Dock
 
 1. Subir el código a GitHub (la rama que se vaya a desplegar debe tener `render.yaml`).
 2. <https://dashboard.render.com> → **New → Blueprint** → elegir el repositorio y la rama.
-   Render lee `render.yaml` y crea el servicio **skyhelp-api** (Docker, plan free, región virginia,
+   Render lee `render.yaml` y crea el servicio **skyhelp-api** (Docker, plan free, región oregon,
    salud en `/salud`, `Jwt__Key` aleatoria generada por Render).
 3. Completar las variables que pide (las demás ya vienen en el blueprint):
 
