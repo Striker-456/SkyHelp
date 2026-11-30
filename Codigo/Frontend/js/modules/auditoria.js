@@ -27,7 +27,7 @@ AplicacionSkyHelp.prototype._filaAuditoria = function(a) {
             <td><span class="insignia-estado ${this._claseInsigniaAccion(a.tipoEvento)}">${a.tipoEvento}</span></td>
             <td><span style="font-size:0.8125rem;background:var(--gris-100);padding:0.25rem 0.625rem;border-radius:0.5rem;color:var(--gris-700);">${a.tablaAfectada}</span></td>
             <td style="font-size:0.875rem;color:var(--gris-600);max-width:260px;">${a.descripcion}</td>
-            <td style="font-size:0.8125rem;font-family:monospace;color:var(--gris-500);">${escaparHtmlUsuarios(a.direccionIp || '—')}</td>
+            <td style="font-size:0.8125rem;font-family:monospace;color:var(--gris-500);">${escaparHtmlUsuarios(formatearIp(a.direccionIp))}</td>
             <td>
                 <button class="btn btn-secundario" style="padding:0.375rem 0.75rem;font-size:0.8125rem;" onclick="aplicacion._verDetalleAuditoria('${a.id}')">Detalle</button>
             </td>
@@ -182,7 +182,7 @@ AplicacionSkyHelp.prototype._verDetalleAuditoria = function(id) {
                 <div style="grid-column:1/-1;"><label style="font-size:0.8125rem;font-weight:600;color:var(--gris-500);">Descripción</label>
                     <p style="margin-top:0.25rem;color:var(--gris-700);">${a.descripcion}</p></div>
                 <div><label style="font-size:0.8125rem;font-weight:600;color:var(--gris-500);">Dirección IP</label>
-                    <p style="margin-top:0.25rem;font-family:monospace;">${escaparHtmlUsuarios(a.direccionIp || '— (no registrada)')}</p></div>
+                    <p style="margin-top:0.25rem;font-family:monospace;">${escaparHtmlUsuarios(formatearIp(a.direccionIp, '— (no registrada)'))}</p></div>
                 <div><label style="font-size:0.8125rem;font-weight:600;color:var(--gris-500);">ID de registro afectado</label>
                     <p style="margin-top:0.25rem;font-family:monospace;font-size:0.8125rem;">${a.idRegistro}</p></div>
             </div>

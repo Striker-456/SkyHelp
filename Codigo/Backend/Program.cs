@@ -169,10 +169,11 @@ using (var scope = app.Services.CreateScope())
     ProteccionSupabase.Aplicar(db);
 }
 
-// Primero de todo: reemplaza la IP de la conexión por la del visitante (CF-Connecting-IP)
-// solo si la petición llegó desde Cloudflare. Todo lo que sigue (logs, auditoría, límites) ya
+// Primero de todo: reemplaza la IP de la conexión por la del visitante (CF-Connecting-IP o
+// X-Forwarded-For, ver Seguridad/IpCliente)
+// solo si la petición llegó desde un proxy de confianza. Todo lo que sigue (logs, auditoría, límites) ya
 // ve la IP real.
-app.UseForwardedHeaders();
+app.UseIpRealCloudflare();
 
 // Red de seguridad: cualquier excepción no controlada por un try/catch local
 // (o que se les escape) termina aquí en vez de tumbar la respuesta sin registro.

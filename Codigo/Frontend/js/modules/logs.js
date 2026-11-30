@@ -143,7 +143,7 @@ AplicacionSkyHelp.prototype._filaLog = function(l) {
             <td><span class="insignia-estado ${CLASE_NIVEL_LOG[l.nivel] || 'insignia-gris'}">${escaparHtmlUsuarios(l.nivel)}</span></td>
             <td class="logs-mensaje">${escaparHtmlUsuarios(l.mensaje)} ${duracion}${l.excepcion ? ' <span class="insignia-estado insignia-rojo" style="font-size:0.6875rem;">con excepción</span>' : ''}</td>
             <td style="font-size:0.8125rem;">${escaparHtmlUsuarios(l.usuario || '—')}</td>
-            <td style="font-size:0.8125rem;font-family:monospace;color:var(--gris-500);">${escaparHtmlUsuarios(l.direccionIp || '—')}</td>
+            <td style="font-size:0.8125rem;font-family:monospace;color:var(--gris-500);">${escaparHtmlUsuarios(formatearIp(l.direccionIp))}</td>
             <td style="font-size:0.75rem;color:var(--gris-500);font-family:monospace;">${escaparHtmlUsuarios(l.origen)}</td>
             <td><button class="btn btn-secundario" style="padding:0.375rem 0.75rem;font-size:0.8125rem;" onclick="aplicacion._verDetalleLog(${l.idLog})">Detalle</button></td>
         </tr>`;
@@ -177,7 +177,7 @@ AplicacionSkyHelp.prototype._verDetalleLog = function(idLog) {
                 ${campo('Nivel', `<span class="insignia-estado ${CLASE_NIVEL_LOG[l.nivel] || 'insignia-gris'}">${escaparHtmlUsuarios(l.nivel)}</span>`)}
                 ${campo('Origen', `<code>${escaparHtmlUsuarios(l.origen)}</code>`)}
                 ${campo('Usuario', escaparHtmlUsuarios(l.usuario || '— (sin sesión)'))}
-                ${campo('Dirección IP', `<code>${escaparHtmlUsuarios(l.direccionIp || '—')}</code>`)}
+                ${campo('Dirección IP', `<code>${escaparHtmlUsuarios(formatearIp(l.direccionIp))}</code>`)}
                 ${l.ruta ? campo('Petición', `<code>${escaparHtmlUsuarios(l.metodo || '')} ${escaparHtmlUsuarios(l.ruta)}</code>`, true) : ''}
                 ${l.codigoEstado != null ? campo('Código de respuesta', l.codigoEstado) : ''}
                 ${l.duracionMs != null ? campo('Duración', `${l.duracionMs} ms`) : ''}

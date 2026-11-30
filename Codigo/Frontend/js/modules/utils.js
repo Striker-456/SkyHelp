@@ -162,6 +162,17 @@ AplicacionSkyHelp.prototype.mostrarDetalleCaracteristica = function(id) {
 };
 
 // Normaliza tildes para comparaciones de texto
+/**
+ * Texto para mostrar una dirección IP. "::1" y "127.x" son la IP de loopback: la petición salió
+ * del mismo equipo donde corre la API (pruebas en local), no hay IP pública que mostrar.
+ */
+function formatearIp(ip, vacio = '—') {
+    if (!ip) return vacio;
+    const limpia = String(ip).replace(/^::ffff:/i, '');
+    if (limpia === '::1' || /^127\./.test(limpia)) return `Este equipo (${limpia})`;
+    return limpia;
+}
+
 function normalizarTexto(texto) {
     return (texto || '').toLowerCase()
         .normalize('NFD')
