@@ -16,6 +16,11 @@ QuestPDF.Settings.License = QuestPDF.Infrastructure.LicenseType.Community;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Render (y otras plataformas) indican en la variable PORT el puerto en el que deben escuchar.
+var puertoPlataforma = Environment.GetEnvironmentVariable("PORT");
+if (int.TryParse(puertoPlataforma, out var puerto))
+    builder.WebHost.UseUrls($"http://+:{puerto}");
+
 // Make configuration resilient when launching from bin/Debug (working dir may differ)
 builder.Configuration
     .SetBasePath(AppContext.BaseDirectory)
@@ -71,20 +76,29 @@ builder.Services.AddSwaggerGen(c =>
         }
     });
 });
+// Orígenes que pueden llamar a la API desde otro dominio, p. ej. el frontend en Vercel
+// ("Cors:OrigenesPermitidos", variable Cors__OrigenesPermitidos__0 = https://skyhelp.vercel.app).
+// Además se permiten localhost (desarrollo) y *.devtunnels.ms (túneles de desarrollo).
+var origenesPermitidos = (builder.Configuration.GetSection("Cors:OrigenesPermitidos").Get<string[]>() ?? Array.Empty<string>())
+    .Where(o => !string.IsNullOrWhiteSpace(o))
+    .Select(o => o.Trim().TrimEnd('/'))
+    .ToHashSet(StringComparer.OrdinalIgnoreCase);
 builder.Services.AddCors(options =>
 {
-    // Restringido a localhost (cualquier puerto, para desarrollo) y *.devtunnels.ms
-    // (túneles de desarrollo). Antes era AllowAnyOrigin(), lo cual no tiene sentido
-    // ya que el mismo backend sirve el frontend desde su propio origen.
     options.AddPolicy("AllowSpecificOrigin",
         corsBuilder => corsBuilder
             .SetIsOriginAllowed(origin =>
             {
                 if (!Uri.TryCreate(origin, UriKind.Absolute, out var uri)) return false;
-                return uri.IsLoopback || uri.Host.EndsWith(".devtunnels.ms", StringComparison.OrdinalIgnoreCase);
+                return origenesPermitidos.Contains(origin.TrimEnd('/'))
+                    || uri.IsLoopback
+                    || uri.Host.EndsWith(".devtunnels.ms", StringComparison.OrdinalIgnoreCase);
             })
             .AllowAnyMethod()
-            .AllowAnyHeader());
+            .AllowAnyHeader()
+            // Desde otro dominio el navegador solo deja leer estas cabeceras si se exponen:
+            // nombre del archivo de los reportes y tiempo de espera del 429.
+            .WithExposedHeaders("Content-Disposition", "Retry-After"));
 });
 
 // IP real del cliente (detrás de Cloudflare) y límites de solicitudes (429). Ver carpeta Seguridad.
@@ -151,6 +165,8 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<SkyHelp.Context.SkyHelpContext>();
     db.Database.Migrate();
+    // En Supabase: cierra el acceso a las tablas por su API REST pública (ver ProteccionSupabase).
+    ProteccionSupabase.Aplicar(db);
 }
 
 // Primero de todo: reemplaza la IP de la conexión por la del visitante (CF-Connecting-IP)

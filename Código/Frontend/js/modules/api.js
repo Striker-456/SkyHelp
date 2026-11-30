@@ -1,10 +1,12 @@
 
-// La API vive en el mismo origen que la página: el backend sirve el frontend en local
-// (dotnet run, puerto 5191) y en Docker nginx reenvía /api a la API. Solo cuando la página
-// se abre con un servidor estático aparte (Live Server, http-server) se apunta al backend local.
-const API_BASE = (location.protocol === 'file:' || ['5500', '5501', '27580', '3000'].includes(location.port))
-    ? 'http://localhost:5191'
-    : '';
+// Dirección de la API:
+//  1. La que indique js/config.js (en Vercel: la URL de la API en Render).
+//  2. Si no hay: el mismo origen de la página (local con dotnet run en 5191, Docker con nginx).
+//  3. Con un servidor estático aparte (Live Server, http-server): el backend local.
+const API_BASE = (window.SKYHELP_API_BASE || '').replace(/\/+$/, '')
+    || ((location.protocol === 'file:' || ['5500', '5501', '27580', '3000'].includes(location.port))
+        ? 'http://localhost:5191'
+        : '');
 
 const Api = {
     // Obtener token almacenado

@@ -17,6 +17,10 @@ namespace SkyHelp.SeguridadRed
     ///   "Seguridad:RangosCloudflare":    reemplaza la lista de abajo si Cloudflare la cambia.
     ///   "Seguridad:ProxiesDeConfianza":  rangos extra, p. ej. "127.0.0.1/32" si se usa
     ///                                    Cloudflare Tunnel (cloudflared corre en el mismo equipo).
+    ///   "Seguridad:ConfiarEnRedesPrivadas": true en plataformas como Render, donde Cloudflare
+    ///                                    está delante pero la conexión llega desde el proxy
+    ///                                    interno de la plataforma (IP privada). Solo es seguro
+    ///                                    si el contenedor no es accesible desde fuera.
     /// </summary>
     public static class IpCliente
     {
@@ -33,11 +37,20 @@ namespace SkyHelp.SeguridadRed
             "2405:8100::/32", "2a06:98c0::/29", "2c0f:f248::/32"
         };
 
+        // Rangos privados donde viven los proxies internos de las plataformas (Render, etc.).
+        private static readonly string[] RedesPrivadas =
+        {
+            "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7"
+        };
+
         public static IServiceCollection AddIpRealCloudflare(this IServiceCollection services, IConfiguration config)
         {
             var rangos = config.GetSection("Seguridad:RangosCloudflare").Get<string[]>() is { Length: > 0 } propios
                 ? propios : RangosCloudflare;
-            var extra = config.GetSection("Seguridad:ProxiesDeConfianza").Get<string[]>() ?? Array.Empty<string>();
+            var extra = (config.GetSection("Seguridad:ProxiesDeConfianza").Get<string[]>() ?? Array.Empty<string>())
+                .Where(r => !string.IsNullOrWhiteSpace(r));
+            if (config.GetValue<bool>("Seguridad:ConfiarEnRedesPrivadas"))
+                extra = extra.Concat(RedesPrivadas);
 
             services.Configure<ForwardedHeadersOptions>(o =>
             {
