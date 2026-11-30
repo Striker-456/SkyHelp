@@ -143,6 +143,11 @@ namespace SkyHelp.Controllers
                     usuario.IdRol = rolCliente.IDRol;
                 }
 
+                // Correo único (sin distinguir mayúsculas): responder 400 en vez de dejar que el
+                // índice único de la BD lance una excepción (500).
+                if (await _UsuariosRepository.ObtenerUsuarioPorCorreo(usuario.Correo) != null)
+                    return BadRequest("El correo ya está registrado.");
+
                 var Resultado = await _UsuariosRepository.CrearUsuario(usuario);
 
                 if (!Resultado)
@@ -306,6 +311,10 @@ namespace SkyHelp.Controllers
                 var usuarioExistente = await _UsuariosRepository.ObtenerUsuario(usuario.IdUsuario);
                 if (usuarioExistente == null)
                     return NotFound("Usuario no encontrado.");
+
+                var duenoCorreo = await _UsuariosRepository.ObtenerUsuarioPorCorreo(usuario.Correo);
+                if (duenoCorreo != null && duenoCorreo.IdUsuario != usuario.IdUsuario)
+                    return BadRequest("El correo ya está registrado.");
 
                 // Crear objeto Usuarios para actualizar
                 var usuarioActualizado = new Usuarios
