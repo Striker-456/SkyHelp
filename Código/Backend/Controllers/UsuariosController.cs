@@ -355,28 +355,84 @@ namespace SkyHelp.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, "Error al Actualizar Usuario");
             }
         }
+        /// <summary>
+        /// Borrado lógico: el usuario sale de la lista y no puede iniciar sesión, pero su historial
+        /// se conserva y puede restaurarse con <see cref="RestaurarUsuarios"/>.
+        /// </summary>
         [Authorize(Roles = RoleNames.Administrador)]
-        [HttpDelete("EliminarUsuario")]// Definiendo que este método responde a solicitudes DELETE
-        [ProducesResponseType(StatusCodes.Status200OK)]// Indicando que este método puede retornar un estado 200 OK
-        [ProducesResponseType(StatusCodes.Status404NotFound)]// Indicando que este método puede retornar un estado 404 Not Found
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]// Indicando que este método puede retornar un estado 500 Internal Server Error
-
+        [HttpDelete("EliminarUsuario")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> EliminarUsuario(Guid ID)
         {
             try
             {
+                var actor = ObtenerIdActor(Guid.Empty);
+                if (actor == ID)
+                    return BadRequest("No puedes eliminar tu propia cuenta.");
+
+                var usuario = await _UsuariosRepository.ObtenerUsuario(ID);
+                if (usuario == null || usuario.FechaEliminacion != null)
+                    return NotFound("Usuario no encontrado.");
+
                 var Resultado = await _UsuariosRepository.EliminarUsuario(ID);
                 if (!Resultado)
-                {
-                    return BadRequest("No se Pudo Eliminar Al Usuario");
-                }
+                    return BadRequest("No se pudo eliminar al usuario.");
+
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(ID), "Eliminar", "Usuarios", ID,
-                    $"Usuario {ID} eliminado.", ObtenerIp());
-                return Ok("Usuario Eliminado Correctamente");
+                    $"Usuario {usuario.Correo} eliminado (recuperable desde Eliminados).", ObtenerIp());
+                return Ok("Usuario eliminado correctamente.");
             }
             catch (Exception ex)
             {
-                return StatusCode(StatusCodes.Status500InternalServerError, "Error al eliminar  Usuario.");
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error al eliminar usuario.");
+            }
+        }
+
+        [Authorize(Roles = RoleNames.Administrador)]
+        [HttpGet("ObtenerUsuariosEliminados")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> ObtenerUsuariosEliminados()
+        {
+            try
+            {
+                return Ok(await _UsuariosRepository.ObtenerUsuariosEliminados());
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error al obtener usuarios eliminados.");
+            }
+        }
+
+        [Authorize(Roles = RoleNames.Administrador)]
+        [HttpPost("RestaurarUsuarios")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> RestaurarUsuarios([FromBody] RestaurarUsuariosRequest request)
+        {
+            try
+            {
+                if (request?.Ids == null || request.Ids.Count == 0)
+                    return BadRequest("Selecciona al menos un usuario para restaurar.");
+
+                var restaurados = await _UsuariosRepository.RestaurarUsuarios(request.Ids);
+                if (restaurados.Count == 0)
+                    return BadRequest("Ninguno de los usuarios seleccionados estaba eliminado.");
+
+                foreach (var u in restaurados)
+                {
+                    await _auditoriaService.RegistrarAsync(ObtenerIdActor(u.IdUsuario), "Restaurar", "Usuarios", u.IdUsuario,
+                        $"Usuario {u.Correo} restaurado desde Eliminados.", ObtenerIp());
+                }
+                return Ok(new { restaurados = restaurados.Count });
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error al restaurar usuarios.");
             }
         }
 
@@ -446,6 +502,11 @@ public class ActualizarPerfilRequest
     public string? Telefono { get; set; }
     public string? Contrasena { get; set; } // Opcional - solo si se quiere cambiar
     public Guid? IdRol { get; set; } // Opcional - solo si se quiere cambiar el rol
+}
+
+public class RestaurarUsuariosRequest
+{
+    public List<Guid> Ids { get; set; } = new();
 }
 
 public class CambiarContrasenaRequest

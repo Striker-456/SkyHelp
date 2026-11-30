@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using SkyHelp.Repositories;
 using SkyHelp.Repositories.Interfaces;
 using SkyHelp.Services;
@@ -39,6 +39,12 @@ namespace SkyHelp.Context
             services.AddScoped<IReporteExportService, ReporteExportService>();
             services.AddScoped<IEstadisticasService, EstadisticasService>();
             services.AddScoped<IPedidosService, PedidosService>();
+            // ------------------------------------------------- Restablecimiento de contraseña
+            // Configuración SMTP (appsettings.json "Email" o variables SkyHelp__Email__*).
+            services.Configure<EmailOptions>(_Configuration.GetSection(EmailOptions.SectionName));
+            services.AddScoped<IEmailService, SmtpEmailService>();
+            services.AddScoped<IPasswordResetService, PasswordResetService>();
+
             return services;
             
         }

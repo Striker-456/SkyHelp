@@ -31,6 +31,7 @@
 
 .pestanas {
   display: grid;
+  /* Son 2 pestanas (Login | Registrarse); Recuperar es vista aparte */
   grid-template-columns: repeat(2, 1fr);
   gap: 0.75rem;
   margin-bottom: 2rem;
@@ -40,7 +41,8 @@
 }
 
 .pestana {
-  padding: 0.875rem;
+  padding: 0.75rem 0.5rem;
+  font-size: 0.9375rem;
   background: transparent;
   border: none;
   border-radius: 0.625rem;
@@ -207,3 +209,361 @@
   background: rgba(255, 255, 255, 0.6);
   border-radius: 0.5rem;
 }
+
+
+/* Lista de requisitos de contrasena (recuperacion) */
+.lista-requisitos {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.25rem;
+  display: grid;
+  gap: 0.375rem;
+}
+
+.lista-requisitos li {
+  position: relative;
+  padding-left: 1.625rem;
+  font-size: 0.8125rem;
+  color: var(--gris-500);
+  transition: var(--transicion);
+}
+
+.lista-requisitos li::before {
+  content: '\2022';
+  position: absolute;
+  left: 0.375rem;
+  top: -0.0625rem;
+  font-size: 1rem;
+  color: var(--gris-400);
+}
+
+.lista-requisitos li.cumplido {
+  color: #16a34a;
+}
+
+.lista-requisitos li.cumplido::before {
+  content: '\2713';
+  color: #16a34a;
+}
+
+/* Enlace de recuperacion en el pie del formulario */
+.pie-formulario .enlace {
+  cursor: pointer;
+}
+
+
+/* ============================================================
+   VISTA DE RECUPERACIÓN DE CONTRASEÑA (independiente del login)
+   ============================================================ */
+
+.tarjeta-recuperar {
+  max-width: 26rem;
+}
+
+.encabezado-recuperar {
+  text-align: center;
+  margin-bottom: 1.75rem;
+}
+
+.icono-recuperar {
+  width: 4rem;
+  height: 4rem;
+  margin: 0 auto 1.125rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-primario) 0%, var(--color-rosa) 100%);
+  box-shadow: 0 10px 24px rgba(239, 68, 68, 0.28);
+}
+
+.icono-recuperar svg {
+  width: 2rem;
+  height: 2rem;
+  color: #fff;
+}
+
+.encabezado-recuperar h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+}
+
+.encabezado-recuperar p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--gris-500);
+}
+
+/* El pie lleva solo un enlace: se centra sin la fila de checkbox */
+.pie-recuperar {
+  justify-content: center;
+  margin-top: 1.25rem;
+}
+
+.nota-recuperar {
+  max-width: 26rem;
+  margin: 1.25rem auto 0;
+  text-align: center;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--gris-500);
+}
+
+/* ============================================================
+   LOGO CON IMAGEN (con respaldo en la inicial "S")
+   ============================================================ */
+
+.logo-icono {
+  overflow: hidden;
+  position: relative;
+}
+
+.logo-icono img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Si la imagen no carga, el contenedor vuelve al estilo original y
+   muestra la inicial mediante ::after para no dejar un hueco vacío. */
+.logo-icono--respaldo::after {
+  content: 'S';
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 1.5rem;
+  color: #fff;
+}
+
+
+/* ============================================================
+   MODO OSCURO - Pantalla de recuperación de contraseña
+   (cubre contenedor, tarjeta, tipografía, inputs y logo)
+   ============================================================ */
+
+body.modo-oscuro #pagina-recuperar .contenedor-login {
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b2e 100%);
+}
+
+body.modo-oscuro #pagina-recuperar .tarjeta-recuperar {
+  background: #1e293b;
+  border-color: #334155;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* Encabezado de la tarjeta */
+body.modo-oscuro #pagina-recuperar .encabezado-recuperar h2 {
+  color: #f8fafc;
+}
+
+body.modo-oscuro #pagina-recuperar .encabezado-recuperar p {
+  color: #94a3b8;
+}
+
+/* Ícono circular: se mantiene el degradado pero con sombra más sobria */
+body.modo-oscuro #pagina-recuperar .icono-recuperar {
+  box-shadow: 0 10px 24px rgba(239, 68, 68, 0.35);
+}
+
+/* Etiquetas de campo */
+body.modo-oscuro #pagina-recuperar .grupo-formulario label {
+  color: #cbd5e1;
+}
+
+/* Inputs */
+body.modo-oscuro #pagina-recuperar .grupo-formulario input {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+body.modo-oscuro #pagina-recuperar .grupo-formulario input::placeholder {
+  color: #64748b;
+}
+
+body.modo-oscuro #pagina-recuperar .grupo-formulario input:focus {
+  border-color: var(--color-primario);
+  background: #0f172a;
+  color: #f8fafc;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+}
+
+/* Botón de mostrar/ocultar contraseña */
+body.modo-oscuro #pagina-recuperar .alternar-contrasena {
+  color: #94a3b8;
+}
+
+body.modo-oscuro #pagina-recuperar .alternar-contrasena:hover {
+  color: #f1f5f9;
+}
+
+/* Lista de requisitos */
+body.modo-oscuro #pagina-recuperar .lista-requisitos li {
+  color: #94a3b8;
+}
+
+body.modo-oscuro #pagina-recuperar .lista-requisitos li::before {
+  color: #64748b;
+}
+
+body.modo-oscuro #pagina-recuperar .lista-requisitos li.cumplido {
+  color: #4ade80;
+}
+
+body.modo-oscuro #pagina-recuperar .lista-requisitos li.cumplido::before {
+  color: #4ade80;
+}
+
+/* Enlaces y nota inferior */
+body.modo-oscuro #pagina-recuperar .pie-recuperar .enlace {
+  color: #fca5a5;
+}
+
+body.modo-oscuro #pagina-recuperar .pie-recuperar .enlace:hover {
+  color: #fecaca;
+}
+
+body.modo-oscuro #pagina-recuperar .nota-recuperar {
+  color: #64748b;
+}
+
+/* Botón atrás */
+body.modo-oscuro #pagina-recuperar .btn-atras {
+  color: #cbd5e1;
+  background: #1e293b;
+  border-color: #334155;
+}
+
+body.modo-oscuro #pagina-recuperar .btn-atras:hover {
+  background: #334155;
+  color: #ffffff;
+}
+
+/* Texto del logo en oscuro */
+body.modo-oscuro #pagina-recuperar .logo-texto {
+  background: linear-gradient(135deg, #f87171 0%, #f472b6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Contenedor del logo: sin fondo blanco cuando la imagen es transparente */
+body.modo-oscuro .logo-icono {
+  background: transparent;
+  box-shadow: none;
+}
+
+
+/* ============================================================
+   MODO OSCURO - Login y Registro (pantallas de autenticacion)
+   Se aplica a #pagina-login, que cubre las pestanas Login y Registro.
+   ============================================================ */
+
+body.modo-oscuro #pagina-login .contenedor-login {
+  background: linear-gradient(135deg, #0f172a 0%, #1e1b2e 100%);
+}
+
+body.modo-oscuro #pagina-login .tarjeta-login {
+  background: rgba(30, 41, 59, 0.96);
+  border-color: #334155;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* Pestanas */
+body.modo-oscuro #pagina-login .pestanas {
+  background: #0f172a;
+}
+
+body.modo-oscuro #pagina-login .pestana {
+  color: #94a3b8;
+}
+
+body.modo-oscuro #pagina-login .pestana.activa {
+  background: #334155;
+  color: #fca5a5;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* Titulos de cada formulario */
+body.modo-oscuro #pagina-login .encabezado-formulario h2 {
+  color: #f8fafc;
+}
+
+body.modo-oscuro #pagina-login .encabezado-formulario p {
+  color: #94a3b8;
+}
+
+/* Inputs (refuerzo, por si darkmode.css no carga despues) */
+body.modo-oscuro #pagina-login .grupo-formulario input,
+body.modo-oscuro #pagina-login .grupo-formulario select,
+body.modo-oscuro #pagina-login .grupo-formulario textarea {
+  background: #0f172a;
+  border-color: #334155;
+  color: #f1f5f9;
+}
+
+body.modo-oscuro #pagina-login .grupo-formulario input::placeholder {
+  color: #64748b;
+}
+
+body.modo-oscuro #pagina-login .grupo-formulario label {
+  color: #cbd5e1;
+}
+
+body.modo-oscuro #pagina-login .alternar-contrasena {
+  color: #94a3b8;
+}
+
+body.modo-oscuro #pagina-login .alternar-contrasena:hover {
+  color: #f1f5f9;
+}
+
+/* Pie: recordarme, enlaces y terminos */
+body.modo-oscuro #pagina-login .etiqueta-checkbox {
+  color: #cbd5e1;
+}
+
+body.modo-oscuro #pagina-login .pie-formulario .enlace {
+  color: #fca5a5;
+}
+
+body.modo-oscuro #pagina-login .pie-formulario .enlace:hover {
+  color: #fecaca;
+}
+
+/* Boton atras */
+body.modo-oscuro #pagina-login .btn-atras {
+  color: #cbd5e1;
+  background: #1e293b;
+  border-color: #334155;
+}
+
+body.modo-oscuro #pagina-login .btn-atras:hover {
+  background: #334155;
+  color: #ffffff;
+}
+
+/* Texto del logo en oscuro */
+body.modo-oscuro #pagina-login .logo-texto {
+  background: linear-gradient(135deg, #f87171 0%, #f472b6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+
+/* ============================================================
+   LOGO Y MODO OSCURO
+   El <picture> solo cambia por prefers-color-scheme (tema del SO).
+   Cuando el usuario activa el tema oscuro DENTRO de la app, se
+   fuerza el logo transparente para que no quede el recuadro blanco
+   del JPG sobre el fondo oscuro.
+   ============================================================ */
+
+/* Marca estable; el intercambio de src se hace desde core.js (aplicarTemaALogos)
+   porque content:url() sobre <img> no es consistente entre navegadores. */

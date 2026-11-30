@@ -266,6 +266,43 @@ namespace SkyHelp.Migrations
                     b.ToTable("Evaluaciones", (string)null);
                 });
 
+            modelBuilder.Entity("SkyHelp.Models.PasswordResetToken", b =>
+                {
+                    b.Property<Guid>("IdToken")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("FechaCreacion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FechaExpiracion")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FechaUso")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("IdUsuario")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SolicitadoDesdeIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("nvarchar(45)");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.HasKey("IdToken");
+
+                    b.HasIndex("IdUsuario");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.ToTable("PasswordResetTokens", (string)null);
+                });
+
             modelBuilder.Entity("SkyHelp.Models.ProgresoTickets", b =>
                 {
                     b.Property<Guid>("IdProgreso")
@@ -473,6 +510,9 @@ namespace SkyHelp.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
+                    b.Property<DateTime?>("FechaEliminacion")
+                        .HasColumnType("datetime2");
+
                     b.Property<Guid>("IdRol")
                         .HasColumnType("uniqueidentifier");
 
@@ -677,6 +717,17 @@ namespace SkyHelp.Migrations
                         .IsRequired();
 
                     b.Navigation("Ticket");
+
+                    b.Navigation("Usuario");
+                });
+
+            modelBuilder.Entity("SkyHelp.Models.PasswordResetToken", b =>
+                {
+                    b.HasOne("SkyHelp.Models.Usuarios", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("IdUsuario")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Usuario");
                 });

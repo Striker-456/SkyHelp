@@ -29,44 +29,65 @@ namespace SkyHelp.Repositories
 
         public async Task<List<Usuarios>> ObtenerUsuarios()
         {
-            return await _context.Usuarios.ToListAsync();
+            return await _context.Usuarios.Where(u => u.FechaEliminacion == null).ToListAsync();
+        }
+
+        public async Task<List<Usuarios>> ObtenerUsuariosEliminados()
+        {
+            return await _context.Usuarios
+                .Where(u => u.FechaEliminacion != null)
+                .OrderByDescending(u => u.FechaEliminacion)
+                .ToListAsync();
         }
 
         public async Task<bool> EliminarUsuario(Guid id)
         {
             try
             {
+                // Borrado lógico. El borrado físico anterior fallaba con un error de llave foránea
+                // (borraba los tickets del usuario pero no sus Pedidos/Evaluaciones/Notificaciones/
+                // ProgresoTickets) y además destruía el historial de auditoría. Ahora solo se marca
+                // la fecha de eliminación; el registro y todo su historial se conservan.
                 var usuarioExistente = await _context.Usuarios.FirstOrDefaultAsync(x => x.IdUsuario == id);
-                if (usuarioExistente == null)
-                {
-                    throw new Exception("Usuario para eliminar no existe");
-                }
+                if (usuarioExistente == null || usuarioExistente.FechaEliminacion != null)
+                    return false;
 
-                // Eliminar registros relacionados primero
-                // Eliminar domiciliarios asociados
-                var domiciliarios = await _context.Domiciliarios.Where(d => d.IDUsuario == id).ToListAsync();
-                _context.Domiciliarios.RemoveRange(domiciliarios);
+                usuarioExistente.FechaEliminacion = DateTime.Now;
 
-                // Eliminar técnicos asociados
-                var tecnicos = await _context.Tecnicos.Where(t => t.IdUsuario == id).ToListAsync();
-                _context.Tecnicos.RemoveRange(tecnicos);
+                // Los tokens de restablecimiento pendientes dejan de tener sentido.
+                var tokens = await _context.PasswordResetTokens
+                    .Where(t => t.IdUsuario == id && t.FechaUso == null)
+                    .ToListAsync();
+                _context.PasswordResetTokens.RemoveRange(tokens);
 
-                // Eliminar tickets asociados (como cliente)
-                var ticketsCliente = await _context.Tickets.Where(t => t.IdUsuario == id).ToListAsync();
-                _context.Tickets.RemoveRange(ticketsCliente);
-
-                // Eliminar auditorías asociadas
-                var auditorias = await _context.Auditoria.Where(a => a.IDUsuario == id).ToListAsync();
-                _context.Auditoria.RemoveRange(auditorias);
-
-                // Finalmente, eliminar el usuario
-                _context.Usuarios.Remove(usuarioExistente);
                 await _context.SaveChangesAsync();
                 return true;
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Error al eliminar el usuario {IdUsuario}", id);
+                throw;
+            }
+        }
+
+        public async Task<List<Usuarios>> RestaurarUsuarios(IEnumerable<Guid> ids)
+        {
+            try
+            {
+                var lista = ids.Distinct().ToList();
+                var usuarios = await _context.Usuarios
+                    .Where(u => lista.Contains(u.IdUsuario) && u.FechaEliminacion != null)
+                    .ToListAsync();
+
+                foreach (var u in usuarios)
+                    u.FechaEliminacion = null;
+
+                await _context.SaveChangesAsync();
+                return usuarios;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error al restaurar usuarios");
                 throw;
             }
         }

@@ -32,6 +32,11 @@ namespace SkyHelp.Models
 
         [StringLength(20)]
         public string? Telefono { get; set; }
+
+        // Borrado lógico: null = usuario vigente. Con fecha = "eliminado" por un administrador:
+        // no aparece en la lista, no puede iniciar sesión, pero su historial (tickets, pedidos,
+        // auditoría…) se conserva intacto y se puede restaurar desde la pestaña "Eliminados".
+        public DateTime? FechaEliminacion { get; set; }
         [JsonIgnore]
         public virtual Roles? Rol { get; set; }
         [JsonIgnore]

@@ -111,6 +111,48 @@ const Api = {
 
     logout() { return this.post('/api/Auth/logout'); },
 
+    // ---- Restablecimiento de contrasena (publico, sin token) ----
+    // Solicita el enlace temporal. El backend responde siempre lo mismo
+    // exista o no la cuenta, para evitar enumeracion de usuarios.
+    async solicitarRestablecimiento(correo) {
+        let respuesta;
+        try {
+            respuesta = await fetch(`${API_BASE}/api/Auth/SolicitarRestablecimiento`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ correo })
+            });
+        } catch (e) {
+            // "Failed to fetch" = no se pudo conectar con el backend.
+            throw new Error('No se pudo conectar con el servidor. Verifica que el backend este en ejecucion en ' + API_BASE);
+        }
+
+        const texto = await respuesta.text();
+        if (respuesta.status === 429)
+            throw new Error('Demasiadas solicitudes. Espera un minuto antes de intentar de nuevo.');
+        if (!respuesta.ok) throw new Error(texto || 'No se pudo enviar el enlace de recuperacion');
+        return texto;
+    },
+
+    // Consume el token del enlace y define la nueva contrasena.
+    async restablecerContrasena(token, nuevaContrasena) {
+        let respuesta;
+        try {
+            respuesta = await fetch(`${API_BASE}/api/Auth/RestablecerContrasena`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token, nuevaContrasena })
+            });
+        } catch (e) {
+            throw new Error('No se pudo conectar con el servidor. Verifica que el backend este en ejecucion en ' + API_BASE);
+        }
+
+        const texto = await respuesta.text();
+        if (respuesta.status === 429)
+            throw new Error('Demasiadas solicitudes. Espera un minuto antes de intentar de nuevo.');
+        if (!respuesta.ok) throw new Error(texto || 'No se pudo restablecer la contrasena');
+        return texto;
+    },
     // Roles
     getRoles()                    { return this.get('/api/rol/ObtenerRoles'); },
 
@@ -144,7 +186,9 @@ const Api = {
     getNombreUsuarioPorId(id)     { return this.get(`/api/usuarios/ObtenerNombrePorId?id=${id}`); },
     crearUsuario(usuario)         { return this.post('/api/usuarios/CrearUsuario', usuario); },
     actualizarUsuario(usuario)    { return this.put('/api/usuarios/ActualizarUsuario', usuario); },
-    eliminarUsuario(id)           { return this.delete(`/api/usuarios/EliminarUsuario?ID=${id}`); },
+    eliminarUsuario(id)           { return this.delete(`/api/usuarios/EliminarUsuario?id=${id}`); },
+    getUsuariosEliminados()       { return this.get('/api/usuarios/ObtenerUsuariosEliminados'); },
+    restaurarUsuarios(ids)        { return this.post('/api/usuarios/RestaurarUsuarios', { ids }); },
 
     // Estados de tickets
     getEstadosTickets()           { return this.get('/api/estadostickets/ObtenerEstadosTickets'); },

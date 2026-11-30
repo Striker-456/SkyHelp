@@ -119,6 +119,24 @@ builder.Services.AddAuthentication(x =>
         ValidAudience = jwtAudience,
         IssuerSigningKey = new SymmetricSecurityKey(key)
     };
+    // Un usuario eliminado (borrado lógico) pierde el acceso de inmediato,
+    // aunque todavía tenga un token sin expirar.
+    x.Events = new JwtBearerEvents
+    {
+        OnTokenValidated = async ctx =>
+        {
+            var idStr = ctx.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+            if (!Guid.TryParse(idStr, out var idUsuario)) return;
+
+            var db = ctx.HttpContext.RequestServices.GetRequiredService<SkyHelpContext>();
+            var eliminado = await db.Usuarios.AsNoTracking()
+                .Where(u => u.IdUsuario == idUsuario)
+                .Select(u => u.FechaEliminacion != null)
+                .FirstOrDefaultAsync();
+            if (eliminado)
+                ctx.Fail("La cuenta fue eliminada.");
+        }
+    };
 });
 
 var app = builder.Build();
@@ -161,6 +179,11 @@ app.UseAuthentication();
 app.Use(async (context, next) =>
 {
     await next();
+
+    // Si el endpoint ya escribió su propio mensaje (p. ej. Unauthorized("Credenciales inválidas.")),
+    // la respuesta ya comenzó y no se puede tocar: solo se rellena el cuerpo de los 401/403 vacíos.
+    if (context.Response.HasStarted)
+        return;
 
     if (context.Response.StatusCode == StatusCodes.Status401Unauthorized)
     {

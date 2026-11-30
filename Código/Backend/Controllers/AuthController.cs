@@ -7,6 +7,7 @@ using Microsoft.IdentityModel.Tokens;
 using SkyHelp.Authorization;
 using SkyHelp.Services.Security;
 using SkyHelp.Context;
+using SkyHelp.DTOs.Auth;
 using SkyHelp.Models;
 using SkyHelp.Repositories.Interfaces;
 using SkyHelp.Services.Interfaces;
@@ -26,13 +27,16 @@ namespace SkyHelp.Controllers
         private readonly IConfiguration _configuration;
         private readonly SkyHelpContext _context;
         private readonly IAuditoriaService _auditoriaService;
+        private readonly IPasswordResetService _passwordResetService;
 
-        public AuthController(IUsuariosRepository usuariosRepository, IConfiguration configuration, SkyHelpContext context, IAuditoriaService auditoriaService)
+        public AuthController(IUsuariosRepository usuariosRepository, IConfiguration configuration, SkyHelpContext context,
+            IAuditoriaService auditoriaService, IPasswordResetService passwordResetService)
         {
             _usuariosRepository = usuariosRepository;
             _configuration = configuration;
             _context = context;
             _auditoriaService = auditoriaService;
+            _passwordResetService = passwordResetService;
         }
 
         private string? ObtenerIp() => HttpContext.Connection.RemoteIpAddress?.ToString();
@@ -85,6 +89,60 @@ namespace SkyHelp.Controllers
             return await LoginInternal(login, requiredRoleName: RoleNames.Domiciliario);
         }
 
+        // ------------------------------------------------------- RESTABLECIMIENTO DE CONTRASEÑA
+        // (Rate limit "auth" heredado del atributo de la clase.)
+
+        /// <summary>
+        /// Paso 1: solicita un enlace temporal de restablecimiento.
+        /// Responde SIEMPRE 200 con el mismo mensaje, exista o no la cuenta,
+        /// para no permitir enumeración de usuarios (OWASP WSTG-IDNT-04).
+        /// </summary>
+        [AllowAnonymous]
+        [HttpPost("SolicitarRestablecimiento")]
+        public async Task<IActionResult> SolicitarRestablecimiento([FromBody] SolicitarRestablecimientoRequest request)
+        {
+            try
+            {
+                if (request == null || string.IsNullOrWhiteSpace(request.Correo))
+                    return BadRequest("El correo electrónico es obligatorio.");
+
+                await _passwordResetService.GenerarTokenAsync(request.Correo, ObtenerIp());
+
+                return Ok(new
+                {
+                    mensaje = "Si el correo está registrado, recibirás un enlace para restablecer tu contraseña en unos minutos."
+                });
+            }
+            catch (Exception)
+            {
+                return StatusCode(StatusCodes.Status503ServiceUnavailable,
+                    "No se pudo procesar la solicitud en este momento. Inténtalo más tarde.");
+            }
+        }
+
+        /// <summary>
+        /// Paso 2: consume el token del enlace y establece la nueva contraseña (política robusta).
+        /// </summary>
+        [AllowAnonymous]
+        [HttpPost("RestablecerContrasena")]
+        public async Task<IActionResult> RestablecerContrasena([FromBody] RestablecerContrasenaRequest request)
+        {
+            try
+            {
+                if (request == null || string.IsNullOrWhiteSpace(request.Token))
+                    return BadRequest("El token es obligatorio.");
+
+                var error = await _passwordResetService.RestablecerContrasenaAsync(request.Token, request.NuevaContrasena);
+                if (error != null) return BadRequest(error);
+
+                return Ok("Contraseña restablecida correctamente. Ya puedes iniciar sesión.");
+            }
+            catch (Exception)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error al restablecer la contraseña.");
+            }
+        }
+
         private async Task<IActionResult> LoginInternal(Login login, string? requiredRoleName)
         {
             if (login == null || string.IsNullOrEmpty(login.Correo) || string.IsNullOrEmpty(login.Contrasena))
@@ -96,6 +154,12 @@ namespace SkyHelp.Controllers
 
             if (!Seguridad.Verificar(login.Contrasena, usuario.Contrasena))
                 return Unauthorized("Credenciales inválidas.");
+
+            // Estos mensajes solo se muestran tras validar la contraseña: no permiten enumerar cuentas.
+            if (usuario.FechaEliminacion != null)
+                return Unauthorized("Esta cuenta fue eliminada. Contacta al administrador.");
+            if (!string.Equals(usuario.EstadoCuenta, "Activo", StringComparison.OrdinalIgnoreCase))
+                return Unauthorized("Esta cuenta está inactiva. Contacta al administrador.");
 
             // Migración silenciosa: si la contraseña todavía está en el formato SHA-256 legado,
             // se re-hashea con BCrypt ahora que sabemos que la contraseña en texto plano es correcta.

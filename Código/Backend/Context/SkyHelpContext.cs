@@ -1,4 +1,4 @@
-﻿using SkyHelp;
+using SkyHelp;
 using Microsoft.EntityFrameworkCore;
 using SkyHelp.Models;
 
@@ -25,6 +25,7 @@ namespace SkyHelp.Context
         public DbSet<EstadosTicket> EstadosTickets { get; set; }
         public DbSet<Evaluaciones> Evaluaciones { get; set; }
         public DbSet<ProgresoTickets> ProgresoTickets { get; set; }
+        public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
 
 
 
@@ -298,6 +299,28 @@ namespace SkyHelp.Context
                       .IsRequired(false)
                       .OnDelete(DeleteBehavior.SetNull);
             });
+            // Configuración de la entidad PasswordResetToken (restablecimiento de contraseña)
+            modelBuilder.Entity<PasswordResetToken>(entity =>
+            {
+                entity.ToTable("PasswordResetTokens");
+                entity.HasKey(e => e.IdToken);
+                entity.Property(e => e.TokenHash).IsRequired().HasMaxLength(64);
+                entity.Property(e => e.FechaExpiracion).IsRequired();
+                entity.Property(e => e.FechaCreacion).IsRequired();
+                entity.Property(e => e.SolicitadoDesdeIp).HasMaxLength(45);
+
+                // Índice único: un token no puede repetirse y la búsqueda por hash debe ser rápida.
+                entity.HasIndex(e => e.TokenHash).IsUnique();
+
+                // Un usuario puede acumular tokens históricos; se borran en cascada con la cuenta.
+                entity.HasOne(e => e.Usuario)
+                      .WithMany()
+                      .HasForeignKey(e => e.IdUsuario)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                entity.Ignore(e => e.EstaVigente);
+            });
+
             base.OnModelCreating(modelBuilder);
         }
     }

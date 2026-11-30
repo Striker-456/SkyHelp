@@ -17,8 +17,10 @@ namespace SkyHelp.Repositories
         }
         public async Task<List<Tecnicos>> ObtenerTecnicos()
         {
+            // Los técnicos cuyo usuario fue eliminado (borrado lógico) no se listan ni se pueden asignar.
             return await _context.Tecnicos
                 .Include(t => t.Usuario)
+                .Where(t => t.Usuario == null || t.Usuario.FechaEliminacion == null)
                 .ToListAsync();
         }
         public async Task<Tecnicos> ObtenerTecnicoPorId(Guid id)

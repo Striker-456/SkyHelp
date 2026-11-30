@@ -15,5 +15,9 @@ namespace SkyHelp.Repositories.Interfaces
         Task<bool> ActualizarUsuario(Usuarios usuario);
 
         Task<bool> EliminarUsuario(Guid id);
+
+        Task<List<Usuarios>> ObtenerUsuariosEliminados();
+
+        Task<List<Usuarios>> RestaurarUsuarios(IEnumerable<Guid> ids);
     }
 }
