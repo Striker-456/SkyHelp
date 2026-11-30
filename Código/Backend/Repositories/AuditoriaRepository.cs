@@ -20,11 +20,12 @@ namespace SkyHelp.Repositories
 
             if (!string.IsNullOrWhiteSpace(usuario))
             {
-                var texto = usuario.Trim();
+                // ILIKE: búsqueda sin distinguir mayúsculas (en PostgreSQL LIKE sí las distingue).
+                var patron = "%" + usuario.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
                 query = query.Where(a =>
-                    (a.Usuario != null && a.Usuario.NombreCompleto.Contains(texto)) ||
-                    (a.Usuario != null && a.Usuario.Correo.Contains(texto)) ||
-                    a.Descripcion.Contains(texto));
+                    (a.Usuario != null && EF.Functions.ILike(a.Usuario.NombreCompleto, patron)) ||
+                    (a.Usuario != null && EF.Functions.ILike(a.Usuario.Correo, patron)) ||
+                    EF.Functions.ILike(a.Descripcion, patron));
             }
             if (!string.IsNullOrWhiteSpace(accion))
                 query = query.Where(a => a.TipoEvento == accion);

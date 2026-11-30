@@ -31,7 +31,7 @@ namespace SkyHelp.Models
 
         // Datos ya calculados del reporte (JSON de ReporteGeneradoDto), guardados para poder exportarlos
         // después sin tener que recalcularlos.
-        [Column(TypeName = "nvarchar(max)")]
+        [Column(TypeName = "text")]
         public string? Datos { get; set; }
 
         [JsonIgnore]

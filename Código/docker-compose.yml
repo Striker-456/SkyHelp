@@ -1,32 +1,93 @@
+# SkyHelp completo en Docker: base de datos, API y frontend (nginx).
+#
+#   cp .env.example .env        # completar contraseñas y clave JWT
+#   docker compose up -d --build
+#   -> http://localhost:8080
+#
+# Datos de demostración (opcional, se puede repetir; solo toca cuentas @demo.skyhelp.co):
+#   docker compose --profile demo run --rm demo
+
+name: skyhelp
 
 services:
 
-  skyhelp-api:
-    build:
-      context: ./Backend
-    container_name: skyhelp-api
-    ports:
-      - "5191:8080"
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:8080
-    depends_on:
-      - sqlserver
-
-  skyhelp-front:
-    build:
-      context: ./Frontend
-    container_name: skyhelp-front
+      POSTGRES_DB: ${POSTGRES_DB:-skyhelp}
+      POSTGRES_USER: ${POSTGRES_USER:-skyhelp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      TZ: America/Bogota
+    volumes:
+      - skyhelp-pgdata:/var/lib/postgresql/data
+    # Solo accesible desde este equipo (para pgAdmin/psql); la API la usa por la red interna.
     ports:
-      - "3000:80"
-    depends_on:
-      - skyhelp-api
+      - "127.0.0.1:${PUERTO_DB:-5434}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [skyhelp]
 
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: skyhelp-db
+  api:
+    build: ./Backend
+    restart: unless-stopped
     environment:
-      SA_PASSWORD: "${SA_PASSWORD}"
-      ACCEPT_EULA: "Y"
+      ConnectionStrings__SQL: "Host=db;Port=5432;Database=${POSTGRES_DB:-skyhelp};Username=${POSTGRES_USER:-skyhelp};Password=${POSTGRES_PASSWORD}"
+      Jwt__Key: ${JWT_KEY:?Falta JWT_KEY en .env (mínimo 32 caracteres)}
+      Jwt__Issuer: SkyHelp
+      Jwt__Audience: SkyHelpClientes
+      # nginx (contenedor web) entrega la IP real del visitante: se confía solo en esta red.
+      Seguridad__ProxiesDeConfianza__0: ${SUBRED_DOCKER:-172.30.0.0/24}
+      # Correo para la recuperación de contraseña (vacío = no se envían correos).
+      Email__Host: ${SMTP_HOST:-}
+      Email__Port: ${SMTP_PUERTO:-587}
+      Email__UseSsl: ${SMTP_SSL:-true}
+      Email__Usuario: ${SMTP_USUARIO:-}
+      Email__Contrasena: ${SMTP_CONTRASENA:-}
+      Email__RemitenteCorreo: ${SMTP_REMITENTE:-no-responder@skyhelp.local}
+      Email__RemitenteNombre: SkyHelp
+      Email__UrlBaseFrontend: ${URL_PUBLICA:-http://localhost:8080}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [skyhelp]
+
+  web:
+    build: ./Frontend
+    restart: unless-stopped
     ports:
-      - "1433:1433"
+      - "${PUERTO_WEB:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [skyhelp]
+
+  # Carga Herramientas/DatosDemo.sql cuando se pide (perfil "demo"); espera a que la API
+  # haya creado las tablas.
+  demo:
+    image: postgres:17-alpine
+    profiles: [demo]
+    environment:
+      PGHOST: db
+      PGDATABASE: ${POSTGRES_DB:-skyhelp}
+      PGUSER: ${POSTGRES_USER:-skyhelp}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./Herramientas/DatosDemo.sql:/DatosDemo.sql:ro
+    command: ["psql", "-v", "ON_ERROR_STOP=1", "-f", "/DatosDemo.sql"]
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [skyhelp]
+
+networks:
+  skyhelp:
+    ipam:
+      config:
+        - subnet: ${SUBRED_DOCKER:-172.30.0.0/24}
+
+volumes:
+  skyhelp-pgdata:

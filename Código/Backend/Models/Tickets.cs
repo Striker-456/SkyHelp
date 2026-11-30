@@ -57,5 +57,12 @@ namespace SkyHelp.Models
         public virtual EstadosTicket? EstadoTicket { get; set; }
         [JsonIgnore]
         public virtual ICollection<ProgresoTickets>? ProgresoTickets { get; set; }
+
+        // Solo de lectura para el cliente (ObtenerMisTickets): el nombre de quien atiende su
+        // ticket, para que no necesite descargar el listado completo de técnicos/domiciliarios.
+        [NotMapped]
+        public string? NombreTecnico { get; set; }
+        [NotMapped]
+        public string? NombreDomiciliario { get; set; }
     }
 }

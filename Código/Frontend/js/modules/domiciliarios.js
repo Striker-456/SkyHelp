@@ -49,52 +49,74 @@ AplicacionSkyHelp.prototype.obtenerContenidoDomiciliarios = async function() {
 
     // Listos para asignar: el técnico ya diagnosticó, todavía no tienen domiciliario, y el ticket
     // no está resuelto/cerrado.
-    const listosParaAsignar = tickets.filter(t =>
-        t.diagnostico && !t.idDomiciliario && !getEstadoNombre(t.idEstado).toLowerCase().includes('resuel'));
+    this._asignacionCache = tickets
+        .filter(t => t.diagnostico && !t.idDomiciliario && !getEstadoNombre(t.idEstado).toLowerCase().includes('resuel'))
+        .map(t => ({ ...t, nombreCliente: getNombreUsuario(t.idUsuario), nombreTecnico: getNombreTecnico(t.idTecnico) }));
 
-    const opcionesDomiciliarios = domiciliarios.map(d =>
-        `<option value="${d.idDomiciliario}">${d.nombreCompleto || d.email || ''}</option>`).join('');
+    // Solo los domiciliarios activos pueden recibir entregas nuevas.
+    const disponibles = domiciliarios.filter(d => (d.estadoActividad || 'Activo').toLowerCase() === 'activo');
+    this._opcionesDomiciliarios = disponibles.map(d =>
+        `<option value="${d.idDomiciliario}">${escaparHtmlUsuarios(d.nombreCompleto || d.email || '')}</option>`).join('');
+    this._hayDomiciliariosDisponibles = disponibles.length > 0;
 
-    const filasAsignacion = listosParaAsignar.length === 0
-        ? `<tr><td colspan="6" style="text-align:center;padding:2rem;">No hay diagnósticos pendientes de asignar</td></tr>`
-        : listosParaAsignar.map(t => {
-            const id = t.idTicket;
-            const numero = t.numeroTicket ? `#${t.numeroTicket}` : id.substring(0, 8) + '...';
-            return `
-            <tr>
-                <td><strong>${numero}</strong></td>
-                <td>${getNombreUsuario(t.idUsuario)}</td>
-                <td>${t.categoria || ''}</td>
-                <td>${getNombreTecnico(t.idTecnico)}</td>
-                <td style="max-width:260px;">${t.diagnostico || ''}</td>
-                <td>
-                    <div class="acciones-ticket">
-                        <select id="sel-domi-${id}" ${domiciliarios.length === 0 ? 'disabled' : ''}>${opcionesDomiciliarios}</select>
-                        <button class="btn btn-primario" style="padding:0.5rem 1rem;font-size:0.8125rem;"
-                            onclick="aplicacion.asignarDomiciliarioATicket('${id}')" ${domiciliarios.length === 0 ? 'disabled' : ''}>Asignar</button>
-                    </div>
-                </td>
-            </tr>`;
-        }).join('');
+    // Carga de entregas de cada domiciliario (para la tabla y sus filtros).
+    this._domiciliariosCache = domiciliarios.map(d => {
+        const pedidosDomi = pedidos.filter(p => p.idDomiciliario === d.idDomiciliario);
+        return {
+            ...d,
+            entregasActivas: pedidosDomi.filter(p => p.estadoPedido !== 'Entregado').length,
+            entregasRealizadas: pedidosDomi.filter(p => p.estadoPedido === 'Entregado').length
+        };
+    }).sort((a, b) => (a.nombreCompleto || '').localeCompare(b.nombreCompleto || '', 'es'));
 
-    const filasDomiciliarios = domiciliarios.length === 0
-        ? `<tr><td colspan="4" style="text-align:center;padding:2rem;">No hay domiciliarios registrados</td></tr>`
-        : domiciliarios.map(d => {
-            const pedidosDomi = pedidos.filter(p => p.idDomiciliario === d.idDomiciliario);
-            const activos = pedidosDomi.filter(p => p.estadoPedido !== 'Entregado').length;
-            const entregados = pedidosDomi.filter(p => p.estadoPedido === 'Entregado').length;
-            return `
-            <tr>
-                <td><strong>${d.nombreCompleto || ''}</strong></td>
-                <td>${d.telefono || '—'}</td>
-                <td><span class="badge-estado estado-activo">${d.estadoActividad || 'Activo'}</span></td>
-                <td>${activos} activas · ${entregados} entregadas</td>
-            </tr>`;
-        }).join('');
+    this.reiniciarPaginacion('asignacion', () => this.filtrarAsignaciones());
+    this.reiniciarPaginacion('domiciliarios', () => this.filtrarDomiciliarios());
+    const pagAsignacion = this.paginar('asignacion', this._asignacionCache);
+    const pagDomiciliarios = this.paginar('domiciliarios', this._domiciliariosCache);
 
     return `
         <div class="deslizar-arriba">
             <div class="encabezado-tickets">
+                <h3>Gestión de Domiciliarios</h3>
+            </div>
+            <div class="tarjeta">
+                <div class="barra-filtros filtros">
+                    <input type="text" id="busqueda-domiciliarios" class="entrada-busqueda" placeholder="Buscar por nombre, teléfono o correo..."
+                        oninput="aplicacion.irAPagina('domiciliarios', 1)">
+                    <select id="filtro-estado-domiciliarios" onchange="aplicacion.irAPagina('domiciliarios', 1)">
+                        <option value="todos">Todos los estados</option>
+                        <option value="activo">Activos</option>
+                        <option value="inactivo">Inactivos</option>
+                    </select>
+                    <select id="filtro-carga-domiciliarios" onchange="aplicacion.irAPagina('domiciliarios', 1)">
+                        <option value="todos">Cualquier carga</option>
+                        <option value="con-activas">Con entregas en curso</option>
+                        <option value="sin-activas">Sin entregas en curso</option>
+                    </select>
+                    <select id="orden-domiciliarios" onchange="aplicacion.irAPagina('domiciliarios', 1)">
+                        <option value="nombre">Nombre (A–Z)</option>
+                        <option value="mas-entregas">Más entregas realizadas</option>
+                        <option value="mas-activas">Más entregas en curso</option>
+                    </select>
+                    <button class="btn btn-secundario btn-limpiar-filtros" onclick="aplicacion.limpiarFiltrosDomiciliarios()">Limpiar</button>
+                </div>
+                <div class="contenedor-tabla">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Domiciliario</th>
+                                <th>Estado</th>
+                                <th>Teléfono</th>
+                                <th>Entregas</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuerpo-tabla-domiciliarios">${this.renderizarFilasDomiciliarios(pagDomiciliarios.items)}</tbody>
+                    </table>
+                </div>
+                <div id="paginador-domiciliarios">${this.renderizarPaginador('domiciliarios', pagDomiciliarios)}</div>
+            </div>
+
+            <div class="encabezado-tickets" style="margin-top:2rem;">
                 <h3>Diagnósticos listos para asignar</h3>
             </div>
             <div class="tarjeta">
@@ -110,31 +132,105 @@ AplicacionSkyHelp.prototype.obtenerContenidoDomiciliarios = async function() {
                                 <th>Asignar Domiciliario</th>
                             </tr>
                         </thead>
-                        <tbody>${filasAsignacion}</tbody>
+                        <tbody id="cuerpo-tabla-asignacion">${this.renderizarFilasAsignacion(pagAsignacion.items)}</tbody>
                     </table>
                 </div>
-            </div>
-
-            <div class="encabezado-tickets" style="margin-top:2rem;">
-                <h3>Domiciliarios</h3>
-            </div>
-            <div class="tarjeta">
-                <div class="contenedor-tabla">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Nombre</th>
-                                <th>Teléfono</th>
-                                <th>Estado</th>
-                                <th>Entregas</th>
-                            </tr>
-                        </thead>
-                        <tbody>${filasDomiciliarios}</tbody>
-                    </table>
-                </div>
+                <div id="paginador-asignacion">${this.renderizarPaginador('asignacion', pagAsignacion)}</div>
             </div>
         </div>
     `;
+};
+
+AplicacionSkyHelp.prototype.renderizarFilasAsignacion = function(lista) {
+    if (!lista || lista.length === 0) {
+        return `<tr><td colspan="6" class="sin-resultados">No hay diagnósticos pendientes de asignar</td></tr>`;
+    }
+    const deshabilitado = this._hayDomiciliariosDisponibles ? '' : 'disabled';
+    return lista.map(t => {
+        const id = t.idTicket;
+        const numero = t.numeroTicket ? `#${t.numeroTicket}` : id.substring(0, 8) + '...';
+        return `
+            <tr>
+                <td><strong>${numero}</strong></td>
+                <td>${escaparHtmlUsuarios(t.nombreCliente)}</td>
+                <td>${escaparHtmlUsuarios(t.categoria || '')}</td>
+                <td>${escaparHtmlUsuarios(t.nombreTecnico)}</td>
+                <td style="max-width:260px;">${escaparHtmlUsuarios(t.diagnostico || '')}</td>
+                <td>
+                    <div class="acciones-ticket">
+                        <select id="sel-domi-${id}" ${deshabilitado}>${this._opcionesDomiciliarios || ''}</select>
+                        <button class="btn btn-primario" style="padding:0.5rem 1rem;font-size:0.8125rem;"
+                            onclick="aplicacion.asignarDomiciliarioATicket('${id}')" ${deshabilitado}>Asignar</button>
+                    </div>
+                </td>
+            </tr>`;
+    }).join('');
+};
+
+AplicacionSkyHelp.prototype.filtrarAsignaciones = function() {
+    const pag = this.paginar('asignacion', this._asignacionCache || []);
+    const cuerpo = document.getElementById('cuerpo-tabla-asignacion');
+    if (cuerpo) cuerpo.innerHTML = this.renderizarFilasAsignacion(pag.items);
+    const paginador = document.getElementById('paginador-asignacion');
+    if (paginador) paginador.innerHTML = this.renderizarPaginador('asignacion', pag);
+};
+
+AplicacionSkyHelp.prototype.renderizarFilasDomiciliarios = function(lista) {
+    if (!lista || lista.length === 0) {
+        const hay = (this._domiciliariosCache || []).length > 0;
+        return `<tr><td colspan="4" class="sin-resultados">${hay ? 'Ningún domiciliario coincide con los filtros' : 'No hay domiciliarios registrados'}</td></tr>`;
+    }
+    return lista.map(d => {
+        const activo = (d.estadoActividad || 'Activo').toLowerCase() === 'activo';
+        const nombre = d.nombreCompleto || d.email || '';
+        // Misma estructura visual que la tabla de Técnicos (avatar + nombre + correo).
+        return `
+            <tr>
+                <td>
+                    <div class="info-tecnico">
+                        <div class="avatar-tecnico">${escaparHtmlUsuarios((nombre || '?').charAt(0))}</div>
+                        <div class="datos-tecnico">
+                            <div class="nombre-tecnico">${escaparHtmlUsuarios(nombre)}</div>
+                            <div class="email-tecnico">${escaparHtmlUsuarios(d.email || '')}</div>
+                        </div>
+                    </div>
+                </td>
+                <td><span class="insignia-estado ${activo ? 'insignia-verde' : 'insignia-rojo'}">${activo ? 'Activo' : 'Inactivo'}</span></td>
+                <td>${escaparHtmlUsuarios(d.telefono || '—')}</td>
+                <td>${d.entregasActivas} en curso · ${d.entregasRealizadas} entregadas</td>
+            </tr>`;
+    }).join('');
+};
+
+AplicacionSkyHelp.prototype.filtrarDomiciliarios = function() {
+    const termino = normalizarBusqueda(document.getElementById('busqueda-domiciliarios')?.value.trim() || '');
+    const estado = document.getElementById('filtro-estado-domiciliarios')?.value || 'todos';
+    const carga = document.getElementById('filtro-carga-domiciliarios')?.value || 'todos';
+    const orden = document.getElementById('orden-domiciliarios')?.value || 'nombre';
+
+    const filtrados = (this._domiciliariosCache || []).filter(d =>
+        (termino === '' || normalizarBusqueda(`${d.nombreCompleto} ${d.telefono} ${d.email}`).includes(termino)) &&
+        (estado === 'todos' || (d.estadoActividad || 'Activo').toLowerCase() === estado) &&
+        (carga === 'todos' || (carga === 'con-activas' ? d.entregasActivas > 0 : d.entregasActivas === 0)));
+
+    if (orden === 'mas-entregas') filtrados.sort((a, b) => b.entregasRealizadas - a.entregasRealizadas);
+    else if (orden === 'mas-activas') filtrados.sort((a, b) => b.entregasActivas - a.entregasActivas);
+    else filtrados.sort((a, b) => (a.nombreCompleto || '').localeCompare(b.nombreCompleto || '', 'es'));
+
+    const pag = this.paginar('domiciliarios', filtrados);
+    const cuerpo = document.getElementById('cuerpo-tabla-domiciliarios');
+    if (cuerpo) cuerpo.innerHTML = this.renderizarFilasDomiciliarios(pag.items);
+    const paginador = document.getElementById('paginador-domiciliarios');
+    if (paginador) paginador.innerHTML = this.renderizarPaginador('domiciliarios', pag);
+};
+
+AplicacionSkyHelp.prototype.limpiarFiltrosDomiciliarios = function() {
+    const valores = {
+        'busqueda-domiciliarios': '', 'filtro-estado-domiciliarios': 'todos',
+        'filtro-carga-domiciliarios': 'todos', 'orden-domiciliarios': 'nombre'
+    };
+    Object.entries(valores).forEach(([id, v]) => { const el = document.getElementById(id); if (el) el.value = v; });
+    this.irAPagina('domiciliarios', 1);
 };
 
 AplicacionSkyHelp.prototype.asignarDomiciliarioATicket = async function(idTicket) {

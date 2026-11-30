@@ -1,4 +1,15 @@
 bin/
 obj/
 .vs/
+.vscode/
 .git/
+*.user
+*.suo
+Dockerfile
+.dockerignore
+SkyHelp.http
+# Configuración y secretos locales: en Docker todo llega por variables de entorno.
+appsettings.Development.json
+appsettings.Development.example.json
+appsettings.*.local.json
+Properties/launchSettings.json

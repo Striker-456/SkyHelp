@@ -12,10 +12,10 @@ class AplicacionSkyHelp {
     }
     
     inicializar() {
-        console.log('Aplicación SkyHelp inicializada');
         // Restaurar tema guardado
         if (localStorage.getItem('skyhelp-tema') === 'oscuro') {
             document.body.classList.add('modo-oscuro');
+            this.aplicarTemaALogos(true);
         }
         // Manejar navegación con flechas del navegador
         window.addEventListener('popstate', (e) => {
@@ -30,13 +30,17 @@ class AplicacionSkyHelp {
                 if (titulo) titulo.textContent = titulos[e.state.seccion] || 'Dashboard';
             }
         });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') this.cerrarModal();
+        });
+        // Si la URL trae ?token=... es que el usuario abrió el enlace del correo de recuperación.
+        if (this.detectarTokenRecuperacion && this.detectarTokenRecuperacion()) {
+            return;
+        }
         // Intentar restaurar sesión antes de mostrar inicio
         if (!this.restaurarSesion()) {
             this.mostrarVista('inicio');
         }
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') this.cerrarModal();
-        });
     }
     
     // Gestión de Vistas
@@ -126,9 +130,20 @@ class AplicacionSkyHelp {
     }
 }
 
+AplicacionSkyHelp.prototype.aplicarTemaALogos = function(oscuro) {
+    // Intercambia el logo entre JPG (fondo blanco) y PNG transparente
+    // segun el tema activo dentro de la app.
+    const sufijo = oscuro ? 'logo-transparente.png' : 'logo.jpg';
+    document.querySelectorAll('img.logo-img-clara').forEach(img => {
+        const destino = img.getAttribute('src').replace(/logo-transparente\.png|logo\.jpg/, sufijo);
+        if (destino !== img.getAttribute('src')) img.setAttribute('src', destino);
+    });
+};
+
 AplicacionSkyHelp.prototype.alternarModoOscuro = function() {
     const oscuro = document.body.classList.toggle('modo-oscuro');
     localStorage.setItem('skyhelp-tema', oscuro ? 'oscuro' : 'claro');
     document.querySelectorAll('.icono-luna').forEach(el => el.style.display = oscuro ? 'none' : '');
     document.querySelectorAll('.icono-sol').forEach(el => el.style.display = oscuro ? '' : 'none');
+    this.aplicarTemaALogos(oscuro);
 };

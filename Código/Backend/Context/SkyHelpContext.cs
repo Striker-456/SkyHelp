@@ -1,4 +1,4 @@
-﻿using SkyHelp;
+using SkyHelp;
 using Microsoft.EntityFrameworkCore;
 using SkyHelp.Models;
 using SkyHelp.Authorization;
@@ -7,6 +7,16 @@ namespace SkyHelp.Context
 {
     public class SkyHelpContext : DbContext
     {
+        // PostgreSQL: el código usa DateTime.Now y DateTime.UtcNow indistintamente (como se hacía
+        // con datetime2 en SQL Server). Desde Npgsql 6, DateTime se mapea a "timestamp with time
+        // zone" y se rechazan fechas que no sean UTC. El modo legado conserva el comportamiento
+        // anterior: "timestamp without time zone" y cualquier DateTimeKind. Se activa aquí (y en
+        // Program.cs) para que aplique tanto en ejecución como al generar migraciones.
+        static SkyHelpContext()
+        {
+            AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+        }
+
         public SkyHelpContext(DbContextOptions<SkyHelpContext> options) : base(options)
         {
         }
@@ -37,11 +47,15 @@ namespace SkyHelp.Context
         public DbSet<Tickets> Tickets { get; set; }
         public DbSet<EstadosTicket> EstadosTickets { get; set; }
         public DbSet<ProgresoTickets> ProgresoTickets { get; set; }
+        public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
+        public DbSet<LogSistema> Logs { get; set; }
 
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.HasPostgresExtension("citext");
+
             // ================================================================================
             // Estrategia general de DeleteBehavior (evita "multiple cascade paths" en SQL Server
             // y sigue la lógica de negocio ya implementada en los repositorios):
@@ -77,7 +91,9 @@ namespace SkyHelp.Context
                 entity.Property(e => e.IdRol).IsRequired();
                 entity.Property(e => e.NombreUsuarios).IsRequired().HasMaxLength(50);
                 entity.Property(e => e.NombreCompleto).IsRequired().HasMaxLength(100);
-                entity.Property(e => e.Correo).IsRequired().HasMaxLength(50);
+                // citext: comparaciones sin distinguir mayúsculas (login, índice único, recuperación),
+                // igual que la intercalación por defecto de SQL Server. El largo lo valida el modelo.
+                entity.Property(e => e.Correo).IsRequired().HasColumnType("citext");
                 entity.Property(e => e.Contrasena).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.EstadoCuenta).IsRequired().HasMaxLength(50);
                 entity.Property(e => e.Telefono).HasMaxLength(20);
@@ -342,6 +358,42 @@ namespace SkyHelp.Context
                       .IsRequired(false)
                       .OnDelete(DeleteBehavior.ClientSetNull);
             });
+            // Configuración de la entidad PasswordResetToken (restablecimiento de contraseña)
+            modelBuilder.Entity<PasswordResetToken>(entity =>
+            {
+                entity.ToTable("PasswordResetTokens");
+                entity.HasKey(e => e.IdToken);
+                entity.Property(e => e.TokenHash).IsRequired().HasMaxLength(64);
+                entity.Property(e => e.FechaExpiracion).IsRequired();
+                entity.Property(e => e.FechaCreacion).IsRequired();
+
+                // Índice único: un token no puede repetirse y la búsqueda por hash debe ser rápida.
+                entity.HasIndex(e => e.TokenHash).IsUnique();
+
+                // Un usuario puede acumular tokens históricos; se borran en cascada con la cuenta.
+                entity.HasOne(e => e.Usuario)
+                      .WithMany()
+                      .HasForeignKey(e => e.IdUsuario)
+                      .OnDelete(DeleteBehavior.Cascade);
+
+                entity.Ignore(e => e.EstaVigente);
+            });
+
+            // Logs técnicos del sistema (ver SkyHelp.Logging). Sin relaciones: deben poder
+            // guardarse aunque el usuario ya no exista.
+            modelBuilder.Entity<LogSistema>(entity =>
+            {
+                entity.ToTable("Logs");
+                entity.HasKey(e => e.IdLog);
+                entity.Property(e => e.IdLog).UseIdentityAlwaysColumn();
+                entity.Property(e => e.Nivel).IsRequired().HasMaxLength(20);
+                entity.Property(e => e.Origen).IsRequired().HasMaxLength(200);
+                entity.Property(e => e.Mensaje).IsRequired().HasColumnType("text");
+                entity.Property(e => e.Excepcion).HasColumnType("text");
+                entity.HasIndex(e => e.Fecha);
+                entity.HasIndex(e => new { e.Nivel, e.Fecha });
+            });
+
             base.OnModelCreating(modelBuilder);
         }
     }

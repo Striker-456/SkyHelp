@@ -18,7 +18,10 @@ namespace SkyHelp.Repositories
 
         public async Task<List<Domiciliarios>> ObtenerDomiciliarios()
         {
-            return await _context.Domiciliarios.ToListAsync();
+            // Los domiciliarios cuyo usuario fue eliminado (borrado lógico) no se listan ni se pueden asignar.
+            return await _context.Domiciliarios
+                .Where(d => d.Usuario == null || d.Usuario.FechaEliminacion == null)
+                .ToListAsync();
         }
 
         public async Task<Domiciliarios?> ObtenerDomiciliarioPorIdUsuario(Guid idUsuario)

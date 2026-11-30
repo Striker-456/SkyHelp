@@ -1,14 +1,21 @@
 // js/modules/utils.js
 // Métodos auxiliares
 
+// Colores de los estados de ticket: una sola definición para las insignias de las tablas
+// y las gráficas de Estadísticas. Se compara sin tildes ni mayúsculas ("En preparación" = "En preparacion").
+const COLORES_ESTADO_TICKET = {
+    'abierto':        { insignia: 'insignia-azul',     color: '#3b82f6' },
+    'pendiente':      { insignia: 'insignia-amarillo', color: '#f59e0b' },
+    'en preparacion': { insignia: 'insignia-purpura',  color: '#8b5cf6' },
+    'en ruta':        { insignia: 'insignia-cian',     color: '#06b6d4' },
+    'resuelto':       { insignia: 'insignia-verde',    color: '#10b981' },
+    'cerrado':        { insignia: 'insignia-verde',    color: '#10b981' }
+};
+const colorEstadoTicket = (estado) => COLORES_ESTADO_TICKET[
+    String(estado ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()];
+
 AplicacionSkyHelp.prototype.obtenerClaseInsigniaEstado = function(estado) {
-    const mapa = {
-        'Resuelto': 'insignia-verde',
-        'En progreso': 'insignia-azul',
-        'Asignado': 'insignia-purpura',
-        'Pendiente': 'insignia-amarillo'
-    };
-    return mapa[estado] || 'insignia-azul';
+    return colorEstadoTicket(estado)?.insignia || 'insignia-gris';
 };
 
 AplicacionSkyHelp.prototype.obtenerClaseInsigniaPrioridad = function(prioridad) {

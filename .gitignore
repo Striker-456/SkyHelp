@@ -23,3 +23,5 @@ appsettings.*.local.json
 .DS_Store
 Thumbs.db
 *.log
+pid.txt
+appsettings.Production.json

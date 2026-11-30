@@ -43,7 +43,7 @@ namespace SkyHelp.Controllers
                     return Unauthorized();
 
                 var esAdmin = User.IsInRole(RoleNames.Administrador);
-                var resultado = await _pedidosService.ConfirmarEntregaAsync(request.IdTicket, idUsuario, esAdmin, HttpContext.Connection.RemoteIpAddress?.ToString());
+                var resultado = await _pedidosService.ConfirmarEntregaAsync(request.IdTicket, idUsuario, esAdmin);
 
                 if (resultado.NoEncontrado) return NotFound(resultado.Mensaje);
                 if (resultado.NoAutorizado) return Forbid();
@@ -77,7 +77,7 @@ namespace SkyHelp.Controllers
                     return Unauthorized();
 
                 var resultado = await _pedidosService.AsignarDomiciliarioAsync(
-                    request.IdTicket, request.IdDomiciliario, idUsuario, HttpContext.Connection.RemoteIpAddress?.ToString());
+                    request.IdTicket, request.IdDomiciliario, idUsuario);
 
                 if (resultado.NoEncontrado) return NotFound(resultado.Mensaje);
                 if (resultado.DiagnosticoPendiente) return BadRequest(resultado.Mensaje);

@@ -20,7 +20,6 @@ namespace SkyHelp.Controllers
             _auditoriaService = auditoriaService;
         }
 
-        private string? ObtenerIp() => HttpContext.Connection.RemoteIpAddress?.ToString();
 
         private Guid ObtenerIdActor()
         {
@@ -28,7 +27,8 @@ namespace SkyHelp.Controllers
             return Guid.TryParse(idStr, out var id) ? id : Guid.Empty;
         }
         // OBTENER TODOS
-        [Authorize]
+        // Solo personal: un cliente no debe poder listar a todos los técnicos con su correo.
+        [Authorize(Roles = RoleNames.Administrador + "," + RoleNames.Tecnico + "," + RoleNames.Domiciliario)]
         [HttpGet("ObtenerTecnicos")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -91,7 +91,7 @@ namespace SkyHelp.Controllers
                     return BadRequest("No se pudo crear el técnico.");
                 }
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Crear", "Técnicos", tecnico.IdTecnico,
-                    "Técnico creado.", ObtenerIp());
+                    "Técnico creado.");
                 return Ok("Técnico creado exitosamente.");
             }
             catch (Exception)
@@ -115,7 +115,7 @@ namespace SkyHelp.Controllers
                     return NotFound("No se pudo actualizar el técnico.");
                 }
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Actualizar", "Técnicos", tecnico.IdTecnico,
-                    "Técnico actualizado.", ObtenerIp());
+                    "Técnico actualizado.");
                 return Ok("Técnico actualizado exitosamente.");
             }
             catch (Exception)
@@ -139,7 +139,7 @@ namespace SkyHelp.Controllers
                     return NotFound("No se pudo eliminar el técnico.");
                 }
                 await _auditoriaService.RegistrarAsync(ObtenerIdActor(), "Eliminar", "Técnicos", id,
-                    "Técnico eliminado.", ObtenerIp());
+                    "Técnico eliminado.");
                 return Ok("Técnico eliminado exitosamente.");
             }
             catch (Exception)

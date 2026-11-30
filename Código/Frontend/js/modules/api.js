@@ -1,5 +1,10 @@
 
-const API_BASE = 'http://localhost:5191';
+// La API vive en el mismo origen que la página: el backend sirve el frontend en local
+// (dotnet run, puerto 5191) y en Docker nginx reenvía /api a la API. Solo cuando la página
+// se abre con un servidor estático aparte (Live Server, http-server) se apunta al backend local.
+const API_BASE = (location.protocol === 'file:' || ['5500', '5501', '27580', '3000'].includes(location.port))
+    ? 'http://localhost:5191'
+    : '';
 
 const Api = {
     // Obtener token almacenado
@@ -43,6 +48,19 @@ const Api = {
         };
     },
 
+    // Respuesta 429 (límite de solicitudes): arma un error con el tiempo de espera que indica
+    // el servidor (cuerpo JSON o cabecera Retry-After). Devuelve null si no es un 429.
+    async errorLimite(respuesta) {
+        if (respuesta.status !== 429) return null;
+        let datos = null;
+        try { datos = JSON.parse(await respuesta.text()); } catch { /* sin cuerpo JSON */ }
+        const segundos = datos?.reintentarEnSegundos || Number(respuesta.headers.get('Retry-After')) || 60;
+        const error = new Error(datos?.mensaje || `Demasiadas solicitudes. Espera ${segundos} segundos e inténtalo de nuevo.`);
+        error.status = 429;
+        error.reintentarEnSegundos = segundos;
+        return error;
+    },
+
     // Petición genérica
     async request(method, endpoint, body = null) {
         const opciones = {
@@ -57,6 +75,12 @@ const Api = {
             this.limpiarSesion();
             window.location.reload();
             return null;
+        }
+
+        const limite = await this.errorLimite(respuesta);
+        if (limite) {
+            if (typeof aplicacion !== 'undefined' && aplicacion?.mostrarToast) aplicacion.mostrarToast(limite.message, 'error');
+            throw limite;
         }
 
         if (!respuesta.ok) {
@@ -101,6 +125,9 @@ const Api = {
         body: JSON.stringify({ correo, contrasena })
     });
 
+    const limite = await this.errorLimite(respuesta);
+    if (limite) throw limite;
+
     if (!respuesta.ok) {
         const error = await respuesta.text();
         throw new Error(error || 'Credenciales inválidas');
@@ -111,6 +138,48 @@ const Api = {
 
     logout() { return this.post('/api/Auth/logout'); },
 
+    // ---- Restablecimiento de contrasena (publico, sin token) ----
+    // Solicita el enlace temporal. El backend responde siempre lo mismo
+    // exista o no la cuenta, para evitar enumeracion de usuarios.
+    async solicitarRestablecimiento(correo) {
+        let respuesta;
+        try {
+            respuesta = await fetch(`${API_BASE}/api/Auth/SolicitarRestablecimiento`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ correo })
+            });
+        } catch (e) {
+            // "Failed to fetch" = no se pudo conectar con el backend.
+            throw new Error('No se pudo conectar con el servidor. Verifica que el backend este en ejecucion en ' + API_BASE);
+        }
+
+        const limite = await this.errorLimite(respuesta);
+        if (limite) throw limite;
+        const texto = await respuesta.text();
+        if (!respuesta.ok) throw new Error(texto || 'No se pudo enviar el enlace de recuperacion');
+        return texto;
+    },
+
+    // Consume el token del enlace y define la nueva contrasena.
+    async restablecerContrasena(token, nuevaContrasena) {
+        let respuesta;
+        try {
+            respuesta = await fetch(`${API_BASE}/api/Auth/RestablecerContrasena`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ token, nuevaContrasena })
+            });
+        } catch (e) {
+            throw new Error('No se pudo conectar con el servidor. Verifica que el backend este en ejecucion en ' + API_BASE);
+        }
+
+        const limite = await this.errorLimite(respuesta);
+        if (limite) throw limite;
+        const texto = await respuesta.text();
+        if (!respuesta.ok) throw new Error(texto || 'No se pudo restablecer la contrasena');
+        return texto;
+    },
     // Roles
     getRoles()                    { return this.get('/api/rol/ObtenerRoles'); },
 
@@ -145,7 +214,9 @@ const Api = {
     getNombresUsuarios()          { return this.get('/api/usuarios/ObtenerNombres'); },
     crearUsuario(usuario)         { return this.post('/api/usuarios/CrearUsuario', usuario); },
     actualizarUsuario(usuario)    { return this.put('/api/usuarios/ActualizarUsuario', usuario); },
-    eliminarUsuario(id)           { return this.delete(`/api/usuarios/EliminarUsuario?ID=${id}`); },
+    eliminarUsuario(id)           { return this.delete(`/api/usuarios/EliminarUsuario?id=${id}`); },
+    getUsuariosEliminados()       { return this.get('/api/usuarios/ObtenerUsuariosEliminados'); },
+    restaurarUsuarios(ids)        { return this.post('/api/usuarios/RestaurarUsuarios', { ids }); },
 
     // Estados de tickets
     getEstadosTickets()           { return this.get('/api/estadostickets/ObtenerEstadosTickets'); },
@@ -179,6 +250,15 @@ const Api = {
         const query = params.toString();
         return this.get(`/api/auditorias/ObtenerAuditorias${query ? `?${query}` : ''}`);
     },
+    // Logs del sistema (solo administrador; paginados en el servidor)
+    getLogs(filtros = {}) {
+        const params = new URLSearchParams();
+        Object.entries(filtros).forEach(([clave, valor]) => {
+            if (valor !== undefined && valor !== null && valor !== '') params.set(clave, valor);
+        });
+        return this.get(`/api/Logs/ObtenerLogs?${params.toString()}`);
+    },
+    getResumenLogs() { return this.get('/api/Logs/Resumen'); },
     // Reportes
     generarReporte(request)       { return this.post('/api/reportes/GenerarReporte', request); },
     getReportesRecientes()        { return this.get('/api/reportes/ObtenerReportesRecientes'); },
