@@ -3,7 +3,7 @@
 Sistema CRM para gestión de tickets de soporte técnico, reparación y entrega de equipos electrónicos.
 
 #URL
-https://sky-help-fronted.vercel.app/#tickets 
+https://skyhelp-frontend.vercel.app
 ## Estructura del repositorio
 
 ```
