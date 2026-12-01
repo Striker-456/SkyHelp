@@ -59,37 +59,12 @@ namespace SkyHelp.Services
             DateTime expiracion,
             CancellationToken cancellationToken = default)
         {
-            var asunto = "SkyHelp - Restablecimiento de contraseña";
-
-            // Cuerpo HTML. El enlace se inserta escapado y el token viaja en la URL.
-            var nombre = WebUtility.HtmlEncode(usuario.NombreCompleto ?? usuario.NombreUsuarios ?? "usuario");
-            var enlaceSeguro = WebUtility.HtmlEncode(enlace);
-            var expiraLocal = expiracion.ToLocalTime().ToString("dd/MM/yyyy HH:mm");
-
-            var cuerpo = $@"
-<div style=""font-family: Arial, Helvetica, sans-serif; color:#222; max-width:520px; margin:0 auto;"">
-  <h2 style=""color:#0d6efd;"">Restablece tu contraseña</h2>
-  <p>Hola {nombre},</p>
-  <p>Recibimos una solicitud para restablecer la contraseña de tu cuenta en <strong>SkyHelp</strong>.</p>
-  <p style=""text-align:center; margin:28px 0;"">
-    <a href=""{enlaceSeguro}""
-       style=""background:#0d6efd; color:#fff; text-decoration:none; padding:12px 24px;
-              border-radius:6px; display:inline-block; font-weight:bold;"">
-      Restablecer contraseña
-    </a>
-  </p>
-  <p>Este enlace caduca el <strong>{expiraLocal}</strong> y solo puede usarse una vez.</p>
-  <p>Si no solicitaste este cambio, ignora este mensaje: tu contraseña actual seguirá siendo válida.</p>
-  <hr style=""border:none; border-top:1px solid #eee; margin:24px 0;"" />
-  <p style=""font-size:12px; color:#888;"">
-    Si el botón no funciona, copia y pega esta dirección en tu navegador:<br />
-    <span style=""word-break:break-all;"">{enlaceSeguro}</span>
-  </p>
-</div>";
+            var correo = PlantillasCorreo.Restablecimiento(
+                usuario.NombreCompleto ?? usuario.NombreUsuarios, enlace, expiracion, _options.UrlBaseFrontend);
 
             if (!string.IsNullOrWhiteSpace(_options.BrevoApiKey) && !string.IsNullOrWhiteSpace(_options.RemitenteCorreo))
             {
-                await EnviarPorBrevoAsync(usuario.Correo, usuario.NombreCompleto, asunto, cuerpo, cancellationToken);
+                await EnviarPorBrevoAsync(usuario.Correo, usuario.NombreCompleto, correo, cancellationToken);
                 _logger.LogInformation("Correo de restablecimiento enviado a {Correo} por Brevo.", usuario.Correo);
                 return;
             }
@@ -107,15 +82,20 @@ namespace SkyHelp.Services
             using var mensaje = new MailMessage
             {
                 From = new MailAddress(_options.RemitenteCorreo, _options.RemitenteNombre, System.Text.Encoding.UTF8),
-                Subject = asunto,
+                Subject = correo.Asunto,
                 // Gmail cierra la conexion ("protocol violation") si el asunto/cuerpo
                 // llevan caracteres no ASCII sin codificar correctamente.
                 SubjectEncoding = System.Text.Encoding.UTF8,
-                Body = cuerpo,
+                // Cuerpo principal en texto plano + alternativa HTML (multipart/alternative):
+                // los clientes muestran el HTML y los filtros de spam valoran la versión de texto.
+                Body = correo.TextoPlano,
                 BodyEncoding = System.Text.Encoding.UTF8,
                 BodyTransferEncoding = System.Net.Mime.TransferEncoding.Base64,
-                IsBodyHtml = true
+                IsBodyHtml = false
             };
+            var vistaHtml = AlternateView.CreateAlternateViewFromString(correo.Html, System.Text.Encoding.UTF8, "text/html");
+            vistaHtml.TransferEncoding = System.Net.Mime.TransferEncoding.Base64;
+            mensaje.AlternateViews.Add(vistaHtml);
             mensaje.To.Add(usuario.Correo);
 
             // Codificar tambien el nombre del remitente para evitar no-ASCII en cabeceras.
@@ -137,7 +117,7 @@ namespace SkyHelp.Services
         }
 
         /// <summary>API transaccional de Brevo: POST /v3/smtp/email con la clave en la cabecera api-key.</summary>
-        private async Task EnviarPorBrevoAsync(string destino, string? nombreDestino, string asunto, string html,
+        private async Task EnviarPorBrevoAsync(string destino, string? nombreDestino, PlantillasCorreo.Correo correo,
             CancellationToken cancellationToken)
         {
             var cliente = _httpClientFactory.CreateClient(ClienteHttpBrevo);
@@ -147,8 +127,9 @@ namespace SkyHelp.Services
                 {
                     sender = new { name = _options.RemitenteNombre, email = _options.RemitenteCorreo },
                     to = new[] { new { email = destino, name = string.IsNullOrWhiteSpace(nombreDestino) ? destino : nombreDestino } },
-                    subject = asunto,
-                    htmlContent = html
+                    subject = correo.Asunto,
+                    htmlContent = correo.Html,
+                    textContent = correo.TextoPlano
                 })
             };
             peticion.Headers.Add("api-key", _options.BrevoApiKey);
