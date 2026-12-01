@@ -42,6 +42,7 @@ services:
       # nginx (contenedor web) entrega la IP real del visitante: se confía solo en esta red.
       Seguridad__ProxiesDeConfianza__0: ${SUBRED_DOCKER:-172.30.0.0/24}
       # Correo para la recuperación de contraseña (vacío = no se envían correos).
+      Email__BrevoApiKey: ${BREVO_API_KEY:-}
       Email__Host: ${SMTP_HOST:-}
       Email__Port: ${SMTP_PUERTO:-587}
       Email__UseSsl: ${SMTP_SSL:-true}

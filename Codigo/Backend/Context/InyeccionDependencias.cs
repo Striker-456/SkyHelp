@@ -35,8 +35,9 @@ namespace SkyHelp.Context
             services.AddScoped<IEstadisticasService, EstadisticasService>();
             services.AddScoped<IPedidosService, PedidosService>();
             // ------------------------------------------------- Restablecimiento de contraseña
-            // Configuración SMTP (appsettings.json "Email" o variables SkyHelp__Email__*).
+            // Correo: API de Brevo (Email:BrevoApiKey) o SMTP (appsettings.json "Email" / variables Email__*).
             services.Configure<EmailOptions>(_Configuration.GetSection(EmailOptions.SectionName));
+            services.AddHttpClient(SmtpEmailService.ClienteHttpBrevo, c => c.Timeout = TimeSpan.FromSeconds(20));
             services.AddScoped<IEmailService, SmtpEmailService>();
             services.AddScoped<IPasswordResetService, PasswordResetService>();
 

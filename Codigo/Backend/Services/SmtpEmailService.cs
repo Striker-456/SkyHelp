@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Json;
 using System.Net.Mail;
 using Microsoft.Extensions.Options;
 using SkyHelp.Models;
@@ -6,7 +7,7 @@ using SkyHelp.Services.Interfaces;
 
 namespace SkyHelp.Services
 {
-    /// <summary>Configuración SMTP (sección "Email" de appsettings / variables SkyHelp__Email__*).</summary>
+    /// <summary>Configuración del correo (sección "Email" de appsettings / variables Email__*).</summary>
     public class EmailOptions
     {
         public const string SectionName = "Email";
@@ -19,22 +20,37 @@ namespace SkyHelp.Services
         public string? Usuario { get; set; }
         public string? Contrasena { get; set; }
 
+        /// <summary>
+        /// Clave de la API de Brevo (https://www.brevo.com). Si está definida, el correo se envía por
+        /// HTTPS a la API de Brevo en lugar de SMTP. Necesario en plataformas que bloquean los puertos
+        /// SMTP salientes (Render plan gratis bloquea 25, 465 y 587). El remitente
+        /// (RemitenteCorreo) debe estar verificado en Brevo → Senders.
+        /// </summary>
+        public string? BrevoApiKey { get; set; }
+
         /// <summary>URL base del frontend para construir el enlace de restablecimiento.</summary>
         public string UrlBaseFrontend { get; set; } = string.Empty;
     }
 
     /// <summary>
-    /// Envío de correos por SMTP usando <see cref="SmtpClient"/> (sin paquetes externos).
+    /// Envío de correos: por la API HTTPS de Brevo si hay <see cref="EmailOptions.BrevoApiKey"/>,
+    /// si no por SMTP con <see cref="SmtpClient"/>.
     /// </summary>
     public class SmtpEmailService : IEmailService
     {
+        public const string ClienteHttpBrevo = "Brevo";
+        private const string UrlApiBrevo = "https://api.brevo.com/v3/smtp/email";
+
         private readonly EmailOptions _options;
         private readonly ILogger<SmtpEmailService> _logger;
+        private readonly IHttpClientFactory _httpClientFactory;
 
-        public SmtpEmailService(IOptions<EmailOptions> options, ILogger<SmtpEmailService> logger)
+        public SmtpEmailService(IOptions<EmailOptions> options, ILogger<SmtpEmailService> logger,
+            IHttpClientFactory httpClientFactory)
         {
             _options = options.Value;
             _logger = logger;
+            _httpClientFactory = httpClientFactory;
         }
 
         public async Task EnviarCorreoRestablecimientoAsync(
@@ -70,6 +86,13 @@ namespace SkyHelp.Services
     <span style=""word-break:break-all;"">{enlaceSeguro}</span>
   </p>
 </div>";
+
+            if (!string.IsNullOrWhiteSpace(_options.BrevoApiKey) && !string.IsNullOrWhiteSpace(_options.RemitenteCorreo))
+            {
+                await EnviarPorBrevoAsync(usuario.Correo, usuario.NombreCompleto, asunto, cuerpo, cancellationToken);
+                _logger.LogInformation("Correo de restablecimiento enviado a {Correo} por Brevo.", usuario.Correo);
+                return;
+            }
 
             if (string.IsNullOrWhiteSpace(_options.Host) || string.IsNullOrWhiteSpace(_options.RemitenteCorreo))
             {
@@ -110,6 +133,37 @@ namespace SkyHelp.Services
                 cliente.Credentials = new NetworkCredential(_options.Usuario, _options.Contrasena);
 
             await cliente.SendMailAsync(mensaje, cancellationToken);
+            _logger.LogInformation("Correo de restablecimiento enviado a {Correo} por SMTP.", usuario.Correo);
+        }
+
+        /// <summary>API transaccional de Brevo: POST /v3/smtp/email con la clave en la cabecera api-key.</summary>
+        private async Task EnviarPorBrevoAsync(string destino, string? nombreDestino, string asunto, string html,
+            CancellationToken cancellationToken)
+        {
+            var cliente = _httpClientFactory.CreateClient(ClienteHttpBrevo);
+            using var peticion = new HttpRequestMessage(HttpMethod.Post, UrlApiBrevo)
+            {
+                Content = JsonContent.Create(new
+                {
+                    sender = new { name = _options.RemitenteNombre, email = _options.RemitenteCorreo },
+                    to = new[] { new { email = destino, name = string.IsNullOrWhiteSpace(nombreDestino) ? destino : nombreDestino } },
+                    subject = asunto,
+                    htmlContent = html
+                })
+            };
+            peticion.Headers.Add("api-key", _options.BrevoApiKey);
+            peticion.Headers.Accept.ParseAdd("application/json");
+
+            using var respuesta = await cliente.SendAsync(peticion, cancellationToken);
+            if (!respuesta.IsSuccessStatusCode)
+            {
+                // El cuerpo de error de Brevo explica la causa (clave inválida, remitente sin verificar,
+                // IP no autorizada...). No contiene la clave.
+                var detalle = await respuesta.Content.ReadAsStringAsync(cancellationToken);
+                if (detalle.Length > 500) detalle = detalle[..500];
+                throw new InvalidOperationException(
+                    $"Brevo rechazó el envío ({(int)respuesta.StatusCode} {respuesta.StatusCode}): {detalle}");
+            }
         }
     }
 }

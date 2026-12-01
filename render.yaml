@@ -32,7 +32,14 @@ services:
       # Render tiene Cloudflare delante; la conexión llega desde su proxy interno (IP privada).
       - key: Seguridad__ConfiarEnRedesPrivadas
         value: "true"
-      # Correo para la recuperación de contraseña (Gmail: smtp.gmail.com, 587, contraseña de aplicación).
+      # Correo de recuperación de contraseña. Render (plan gratis) BLOQUEA los puertos SMTP
+      # (25/465/587): usar la API HTTPS de Brevo. Clave en Brevo → SMTP & API → API Keys.
+      # Email__RemitenteCorreo debe estar verificado en Brevo → Senders.
+      - key: Email__BrevoApiKey
+        sync: false
+      - key: Email__RemitenteCorreo
+        sync: false
+      # SMTP: solo funciona en un plan de pago de Render (Gmail: smtp.gmail.com, 587, contraseña de aplicación).
       - key: Email__Host
         sync: false
       - key: Email__Port
@@ -42,8 +49,6 @@ services:
       - key: Email__Usuario
         sync: false
       - key: Email__Contrasena
-        sync: false
-      - key: Email__RemitenteCorreo
         sync: false
       - key: Email__RemitenteNombre
         value: SkyHelp

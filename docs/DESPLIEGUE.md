@@ -46,9 +46,22 @@ Usuario ──► Vercel (frontend estático) ──► Render (API .NET en Dock
    | `ConnectionStrings__SQL` | la cadena del paso 1.4 |
    | `Cors__OrigenesPermitidos__0` | URL de Vercel, p. ej. `https://skyhelp.vercel.app` (si aún no existe, poner una provisional y cambiarla en el paso 4) |
    | `Email__UrlBaseFrontend` | la misma URL de Vercel (enlace del correo de recuperación) |
-   | `Email__Host` | `smtp.gmail.com` (vacío = no se envían correos) |
-   | `Email__Usuario` / `Email__RemitenteCorreo` | la cuenta de Gmail |
-   | `Email__Contrasena` | **contraseña de aplicación** de Gmail (no la normal) |
+   | `Email__BrevoApiKey` | clave de la API de Brevo (ver "Correo" abajo) |
+   | `Email__RemitenteCorreo` | correo remitente, **verificado en Brevo** (p. ej. tu Gmail) |
+   | `Email__Host`, `Email__Usuario`, `Email__Contrasena` | dejarlos **vacíos** (SMTP no funciona en el plan gratis) |
+
+   **Correo (recuperación de contraseña).** Render en plan gratis bloquea los puertos SMTP
+   (25, 465, 587): con Gmail por SMTP el correo nunca sale. Por eso se envía por la API HTTPS
+   de [Brevo](https://www.brevo.com) (gratis, 300 correos/día):
+   1. Crear cuenta en Brevo.
+   2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: poner el correo remitente
+      y confirmarlo desde el enlace que llega a ese buzón.
+   3. **SMTP & API → API Keys → Generate a new API key** → copiarla en `Email__BrevoApiKey`.
+   4. Si Brevo responde *"unrecognised IP address"* (aparece en SkyHelp → Logs), desactivar
+      **Security → Authorised IPs** (las IP de salida de Render cambian).
+
+   Si `Email__BrevoApiKey` está vacía se usa SMTP (`Email__Host`…); útil en local o con un plan
+   de pago de Render.
 
 4. Esperar el primer deploy (compila la imagen: ~5 min). En **Logs** debe verse
    `Applying migration '…_InitialCreate'` y luego `Now listening`.
@@ -117,3 +130,4 @@ contraseña `SkyHelp#2026`. **Cambiarlas o no cargar el demo** si el sitio va a 
 | Navegador: error CORS | `Cors__OrigenesPermitidos__0` no coincide exactamente con la URL de Vercel (https, sin `/` final). |
 | Login funciona pero tarda ~1 min | Render free estaba dormido; normal en el plan gratis. |
 | Supabase pausó el proyecto | En el plan gratis se pausa tras 7 días sin actividad; reanudarlo desde el panel. |
+| No llega el correo de recuperación | SkyHelp → **Logs**, nivel Error: "No se pudo enviar el correo…" muestra la causa. Con SMTP en Render free es un timeout (puertos bloqueados): usar Brevo. Con Brevo: clave inválida (401), remitente sin verificar o IP no autorizada. Revisar también la carpeta de spam. |
