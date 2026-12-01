@@ -23,6 +23,8 @@ namespace SkyHelp.Controllers
     [ApiController]
     public class AuthController : ControllerBase
     {
+        private const string MensajeCredencialesInvalidas = "Correo o contraseña incorrectos.";
+
         private readonly IUsuariosRepository _usuariosRepository;
         private readonly IConfiguration _configuration;
         private readonly SkyHelpContext _context;
@@ -138,13 +140,14 @@ namespace SkyHelp.Controllers
             if (usuario == null)
             {
                 await RegistrarLoginFallidoAsync(correoIntento, "el correo no está registrado", null);
-                return Unauthorized();
+                // Mismo mensaje que con contraseña incorrecta: no revela si el correo existe.
+                return Unauthorized(MensajeCredencialesInvalidas);
             }
 
             if (!Seguridad.Verificar(login.Contrasena, usuario.Contrasena))
             {
                 await RegistrarLoginFallidoAsync(correoIntento, "contraseña incorrecta", usuario);
-                return Unauthorized("Credenciales inválidas.");
+                return Unauthorized(MensajeCredencialesInvalidas);
             }
 
             // Estos mensajes solo se muestran tras validar la contraseña: no permiten enumerar cuentas.

@@ -50,6 +50,34 @@ const Api = {
         };
     },
 
+    // Convierte la respuesta de error del servidor en un mensaje legible. El servidor puede
+    // devolver texto plano, un JSON propio ({ mensaje }) o un ProblemDetails de ASP.NET
+    // ({ title, status, detail, errors }); nunca se muestra el JSON crudo al usuario.
+    async mensajeError(respuesta, porDefecto) {
+        let texto = '';
+        try { texto = (await respuesta.text()).trim(); } catch { /* sin cuerpo */ }
+        if (texto) {
+            let datos = null;
+            try { datos = JSON.parse(texto); } catch { /* no es JSON: texto plano */ }
+            if (datos === null) return texto;
+            if (typeof datos === 'string') return datos;
+            if (datos.mensaje || datos.message) return datos.mensaje || datos.message;
+            if (datos.errors && typeof datos.errors === 'object') {
+                const primero = Object.values(datos.errors).flat()[0];
+                if (primero) return primero;
+            }
+            if (datos.detail) return datos.detail;
+        }
+        const porEstado = {
+            400: 'La solicitud no es válida. Revisa los datos e inténtalo de nuevo.',
+            401: 'No autorizado. Verifica tus credenciales.',
+            403: 'No tienes permiso para realizar esta acción.',
+            404: 'No se encontró el recurso solicitado.',
+            500: 'Ocurrió un error en el servidor. Inténtalo más tarde.'
+        };
+        return porDefecto || porEstado[respuesta.status] || `Error ${respuesta.status}`;
+    },
+
     // Respuesta 429 (límite de solicitudes): arma un error con el tiempo de espera que indica
     // el servidor (cuerpo JSON o cabecera Retry-After). Devuelve null si no es un 429.
     async errorLimite(respuesta) {
@@ -86,8 +114,7 @@ const Api = {
         }
 
         if (!respuesta.ok) {
-            const error = await respuesta.text();
-            throw new Error(error || `Error ${respuesta.status}`);
+            throw new Error(await this.mensajeError(respuesta));
         }
 
         const texto = await respuesta.text();
@@ -110,8 +137,7 @@ const Api = {
             return null;
         }
         if (!respuesta.ok) {
-            const error = await respuesta.text();
-            throw new Error(error || `Error ${respuesta.status}`);
+            throw new Error(await this.mensajeError(respuesta));
         }
 
         const disposicion = respuesta.headers.get('Content-Disposition') || '';
@@ -131,8 +157,8 @@ const Api = {
     if (limite) throw limite;
 
     if (!respuesta.ok) {
-        const error = await respuesta.text();
-        throw new Error(error || 'Credenciales inválidas');
+        throw new Error(await this.mensajeError(respuesta,
+            respuesta.status === 401 ? 'Correo o contraseña incorrectos.' : null));
     }
 
     return respuesta.json();
@@ -158,8 +184,8 @@ const Api = {
 
         const limite = await this.errorLimite(respuesta);
         if (limite) throw limite;
+        if (!respuesta.ok) throw new Error(await this.mensajeError(respuesta, 'No se pudo enviar el enlace de recuperación.'));
         const texto = await respuesta.text();
-        if (!respuesta.ok) throw new Error(texto || 'No se pudo enviar el enlace de recuperacion');
         return texto;
     },
 
@@ -178,8 +204,8 @@ const Api = {
 
         const limite = await this.errorLimite(respuesta);
         if (limite) throw limite;
+        if (!respuesta.ok) throw new Error(await this.mensajeError(respuesta, null));
         const texto = await respuesta.text();
-        if (!respuesta.ok) throw new Error(texto || 'No se pudo restablecer la contrasena');
         return texto;
     },
     // Roles
