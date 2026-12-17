@@ -45,7 +45,7 @@ AplicacionSkyHelp.prototype.renderizarTarjetaProgreso = function(ticket, progres
                     <div class="progreso-servicio-valor">${fechaTexto}</div>
                 </div>
             </div>
-            <div class="progreso-servicio-descripcion">${descripcion}</div>
+            <div class="progreso-servicio-descripcion">${escaparHtmlUsuarios(descripcion)}</div>
         </div>
     `;
 };
@@ -77,7 +77,7 @@ AplicacionSkyHelp.prototype.renderizarHistorialProgreso = function(historial) {
                 <div class="progreso-historial-item">
                     <div class="progreso-historial-fecha">${new Date(h.fechaRegistro).toLocaleString('es-CO', { dateStyle: 'short', timeStyle: 'short' })}</div>
                     <div class="progreso-historial-linea"><strong>${h.porcentaje}%</strong> — ${h.etapa}</div>
-                    ${h.descripcion ? `<div class="progreso-historial-desc">${h.descripcion}</div>` : ''}
+                    ${h.descripcion ? `<div class="progreso-historial-desc">${escaparHtmlUsuarios(h.descripcion)}</div>` : ''}
                 </div>
             `).join('')}
         </div>
@@ -220,16 +220,16 @@ AplicacionSkyHelp.prototype.renderizarFilasTickets = function(tickets) {
         return `
         <tr>
             <td><strong>${numero}</strong></td>
-            <td>${categoria}</td>
-            <td>${descripcion}</td>
-            <td>${cliente}</td>
+            <td>${escaparHtmlUsuarios(categoria)}</td>
+            <td>${escaparHtmlUsuarios(descripcion)}</td>
+            <td>${escaparHtmlUsuarios(cliente)}</td>
             <td>${tecnico}</td>
             <td><span class="insignia-estado ${this.obtenerClaseInsigniaEstado(estado)}">${estado}</span></td>
-            <td><span class="insignia-estado ${this.obtenerClaseInsigniaPrioridad(prioridad)}">${prioridad}</span></td>
+            <td><span class="insignia-estado ${this.obtenerClaseInsigniaPrioridad(prioridad)}">${escaparHtmlUsuarios(prioridad)}</span></td>
             <td>
                 <div class="acciones-ticket">
                     <button class="btn btn-primario" style="padding:0.5rem 1rem;font-size:0.8125rem;" onclick="aplicacion.verDetalleTicket('${id}')">Ver</button>
-                    ${this.usuarioActual.rol !== 'usuario' && !esTecnico ? `<button class="btn btn-secundario" style="padding:0.5rem 1rem;font-size:0.8125rem;" onclick="aplicacion.mostrarModalEditarTicket('${id}')">Editar</button>` : ''}
+                    ${esAdmin ? `<button class="btn btn-secundario" style="padding:0.5rem 1rem;font-size:0.8125rem;" onclick="aplicacion.mostrarModalEditarTicket('${id}')">Editar</button>` : ''}
                  ${esAdmin && !ticket.idTecnico ? `<button class="btn btn-secundario" style="padding:0.5rem 1rem;font-size:0.8125rem;" onclick="aplicacion.mostrarModalAsignarTecnico('${id}')">Asignar Técnico </button>` : ''}
                     ${puedeIniciarDiagnostico ? `<button class="btn btn-secundario" style="padding:0.5rem 1rem;font-size:0.8125rem;" onclick="aplicacion.iniciarDiagnosticoTicket('${id}')">Iniciar Diagnóstico</button>` : ''}
                     ${puedeFinalizarDiagnostico ? `<button class="btn btn-exito" style="padding:0.5rem 1rem;font-size:0.8125rem;background-color:#10b981;color:white;border:none;" onclick="aplicacion.mostrarModalDiagnostico('${id}')">Finalizar Diagnóstico</button>` : ''}
@@ -381,10 +381,10 @@ const esMiTicketTecnico = esTecnico && miTecnico && ticket.idTecnico === miTecni
     const contenido = `
         <div class="modal-encabezado">
             <div>
-                <h3>${idCorto} — ${ticket.categoria || ''}</h3>
+                <h3>${idCorto} — ${escaparHtmlUsuarios(ticket.categoria || '')}</h3>
                 <div class="modal-encabezado-sub">
                     <span class="insignia-estado ${this.obtenerClaseInsigniaEstado(estadoNombre)}">${estadoNombre}</span>
-                    <span class="insignia-estado ${this.obtenerClaseInsigniaPrioridad(ticket.prioridad)}">Prioridad ${ticket.prioridad || ''}</span>
+                    <span class="insignia-estado ${this.obtenerClaseInsigniaPrioridad(ticket.prioridad)}">Prioridad ${escaparHtmlUsuarios(ticket.prioridad || '')}</span>
                 </div>
             </div>
             <button class="btn-cerrar-modal" onclick="aplicacion.cerrarModal()">✕</button>
@@ -400,11 +400,11 @@ const esMiTicketTecnico = esTecnico && miTecnico && ticket.idTecnico === miTecni
             <div class="info-ticket-grid">
                 <div class="info-ticket-item">
                     <div class="etiqueta">EQUIPO</div>
-                    <div class="valor">${ticket.categoria || '—'}</div>
+                    <div class="valor">${escaparHtmlUsuarios(ticket.categoria || '—')}</div>
                 </div>
                 <div class="info-ticket-item">
                     <div class="etiqueta">PROBLEMA</div>
-                    <div class="valor">${ticket.descripcion || '—'}</div>
+                    <div class="valor">${escaparHtmlUsuarios(ticket.descripcion || '—')}</div>
                 </div>
                 <div class="info-ticket-item">
                     <div class="etiqueta">CLIENTE</div>
@@ -421,7 +421,7 @@ const esMiTicketTecnico = esTecnico && miTecnico && ticket.idTecnico === miTecni
                 ${ticket.direccionEntrega ? `
                 <div class="info-ticket-item" style="grid-column:1/-1;">
                     <div class="etiqueta">DIRECCIÓN DE ENTREGA</div>
-                    <div class="valor">${ticket.direccionEntrega}</div>
+                    <div class="valor">${escaparHtmlUsuarios(ticket.direccionEntrega)}</div>
                 </div>
                 ` : ''}
                 <div class="info-ticket-item">
@@ -430,16 +430,16 @@ const esMiTicketTecnico = esTecnico && miTecnico && ticket.idTecnico === miTecni
                 </div>
                 <div class="info-ticket-item">
                     <div class="etiqueta">PRIORIDAD</div>
-                    <div class="valor">${ticket.prioridad || '—'}</div>
+                    <div class="valor">${escaparHtmlUsuarios(ticket.prioridad || '—')}</div>
                 </div>
                 <div class="info-ticket-item" style="grid-column:1/-1;">
                     <div class="etiqueta">DIAGNÓSTICO</div>
-                    <div class="valor">${ticket.diagnostico || 'Pendiente por parte del técnico'}</div>
+                    <div class="valor">${escaparHtmlUsuarios(ticket.diagnostico || 'Pendiente por parte del técnico')}</div>
                 </div>
-                ${ticket.fallaEncontrada ? `<div class="info-ticket-item"><div class="etiqueta">FALLA ENCONTRADA</div><div class="valor">${ticket.fallaEncontrada}</div></div>` : ''}
-                ${ticket.pruebasRealizadas ? `<div class="info-ticket-item"><div class="etiqueta">PRUEBAS REALIZADAS</div><div class="valor">${ticket.pruebasRealizadas}</div></div>` : ''}
-                ${ticket.observaciones ? `<div class="info-ticket-item" style="grid-column:1/-1;"><div class="etiqueta">OBSERVACIONES</div><div class="valor">${ticket.observaciones}</div></div>` : ''}
-                ${ticket.recomendaciones ? `<div class="info-ticket-item" style="grid-column:1/-1;"><div class="etiqueta">RECOMENDACIONES</div><div class="valor">${ticket.recomendaciones}</div></div>` : ''}
+                ${ticket.fallaEncontrada ? `<div class="info-ticket-item"><div class="etiqueta">FALLA ENCONTRADA</div><div class="valor">${escaparHtmlUsuarios(ticket.fallaEncontrada)}</div></div>` : ''}
+                ${ticket.pruebasRealizadas ? `<div class="info-ticket-item"><div class="etiqueta">PRUEBAS REALIZADAS</div><div class="valor">${escaparHtmlUsuarios(ticket.pruebasRealizadas)}</div></div>` : ''}
+                ${ticket.observaciones ? `<div class="info-ticket-item" style="grid-column:1/-1;"><div class="etiqueta">OBSERVACIONES</div><div class="valor">${escaparHtmlUsuarios(ticket.observaciones)}</div></div>` : ''}
+                ${ticket.recomendaciones ? `<div class="info-ticket-item" style="grid-column:1/-1;"><div class="etiqueta">RECOMENDACIONES</div><div class="valor">${escaparHtmlUsuarios(ticket.recomendaciones)}</div></div>` : ''}
             </div>
 
             <div class="linea-tiempo">
@@ -463,7 +463,7 @@ const esMiTicketTecnico = esTecnico && miTecnico && ticket.idTecnico === miTecni
         <div class="modal-pie">
             ${puedeIniciarDiagnostico ? `<button class="btn btn-secundario" onclick="aplicacion.iniciarDiagnosticoTicket('${id}')">Iniciar Diagnóstico</button>` : ''}
             ${puedeFinalizarDiagnostico ? `<button class="btn btn-exito" style="background-color:#10b981;color:white;border:none;" onclick="aplicacion.mostrarModalDiagnostico('${id}')">Finalizar Diagnóstico</button>` : ''}
-            ${this.usuarioActual.rol !== 'usuario' && this.usuarioActual.rol !== 'cliente' && !esTecnico ? `<button class="btn btn-secundario" onclick="aplicacion.mostrarModalEditarTicket('${id}')">Editar Ticket</button>` : ''}
+            ${this.usuarioActual.rol === 'administrador' ? `<button class="btn btn-secundario" onclick="aplicacion.mostrarModalEditarTicket('${id}')">Editar Ticket</button>` : ''}
             <button class="btn btn-primario" onclick="aplicacion.cerrarModal()">Cerrar</button>
         </div>
     `;
@@ -483,7 +483,7 @@ AplicacionSkyHelp.prototype.mostrarModalAsignarTecnico = async function(id) {
     };
 
     const opcionesTecnicos = tecnicos.map(t =>
-        `<option value="${t.idTecnico}" ${t.idTecnico === ticket.idTecnico ? 'selected' : ''}>${t.nombreCompleto || getNombreUsuario(t.idUsuario)}</option>`
+        `<option value="${t.idTecnico}" ${t.idTecnico === ticket.idTecnico ? 'selected' : ''}>${escaparHtmlUsuarios(t.nombreCompleto || getNombreUsuario(t.idUsuario))}</option>`
     ).join('');
 
     const numeroDisplay = ticket.numeroTicket ? `#${ticket.numeroTicket}` : id.substring(0, 8) + '...';
@@ -561,31 +561,31 @@ AplicacionSkyHelp.prototype.mostrarModalDiagnostico = async function(id) {
         <div class="modal-cuerpo">
             <div class="info-ticket-item" style="margin-bottom:1.25rem;">
                 <div class="etiqueta">PROBLEMA REPORTADO</div>
-                <div class="valor">${ticket.descripcion || '—'}</div>
+                <div class="valor">${escaparHtmlUsuarios(ticket.descripcion || '—')}</div>
             </div>
 
             <form id="form-diagnostico-${id}">
                 <div class="grupo-formulario">
                     <label>Diagnóstico *</label>
-                    <textarea name="diagnostico" rows="3" required placeholder="Describe el diagnóstico del equipo...">${ticket.diagnostico || ''}</textarea>
+                    <textarea name="diagnostico" rows="3" required placeholder="Describe el diagnóstico del equipo...">${escaparHtmlUsuarios(ticket.diagnostico || '')}</textarea>
                 </div>
                 <div class="fila-formulario">
                     <div class="grupo-formulario">
                         <label>Falla encontrada</label>
-                        <input type="text" name="fallaEncontrada" value="${ticket.fallaEncontrada || ''}" placeholder="Ej. Falla en la fuente de alimentación">
+                        <input type="text" name="fallaEncontrada" value="${escaparHtmlUsuarios(ticket.fallaEncontrada || '')}" placeholder="Ej. Falla en la fuente de alimentación">
                     </div>
                     <div class="grupo-formulario">
                         <label>Pruebas realizadas</label>
-                        <input type="text" name="pruebasRealizadas" value="${ticket.pruebasRealizadas || ''}" placeholder="Ej. Prueba de voltaje y encendido">
+                        <input type="text" name="pruebasRealizadas" value="${escaparHtmlUsuarios(ticket.pruebasRealizadas || '')}" placeholder="Ej. Prueba de voltaje y encendido">
                     </div>
                 </div>
                 <div class="grupo-formulario">
                     <label>Observaciones</label>
-                    <textarea name="observaciones" rows="2" placeholder="Observaciones adicionales...">${ticket.observaciones || ''}</textarea>
+                    <textarea name="observaciones" rows="2" placeholder="Observaciones adicionales...">${escaparHtmlUsuarios(ticket.observaciones || '')}</textarea>
                 </div>
                 <div class="grupo-formulario">
                     <label>Recomendaciones</label>
-                    <textarea name="recomendaciones" rows="2" placeholder="Recomendaciones para el cliente...">${ticket.recomendaciones || ''}</textarea>
+                    <textarea name="recomendaciones" rows="2" placeholder="Recomendaciones para el cliente...">${escaparHtmlUsuarios(ticket.recomendaciones || '')}</textarea>
                 </div>
             </form>
 
@@ -746,16 +746,16 @@ AplicacionSkyHelp.prototype.mostrarModalConfirmarFinalizarDiagnostico = function
             <div class="info-ticket-grid">
                 <div class="info-ticket-item" style="grid-column:1/-1;">
                     <div class="etiqueta">PROBLEMA REPORTADO</div>
-                    <div class="valor">${ticket.descripcion || '—'}</div>
+                    <div class="valor">${escaparHtmlUsuarios(ticket.descripcion || '—')}</div>
                 </div>
                 <div class="info-ticket-item" style="grid-column:1/-1;">
                     <div class="etiqueta">DIAGNÓSTICO</div>
-                    <div class="valor">${datos.diagnostico}</div>
+                    <div class="valor">${escaparHtmlUsuarios(datos.diagnostico)}</div>
                 </div>
-                ${datos.fallaEncontrada ? `<div class="info-ticket-item"><div class="etiqueta">FALLA ENCONTRADA</div><div class="valor">${datos.fallaEncontrada}</div></div>` : ''}
-                ${datos.pruebasRealizadas ? `<div class="info-ticket-item"><div class="etiqueta">PRUEBAS REALIZADAS</div><div class="valor">${datos.pruebasRealizadas}</div></div>` : ''}
-                ${datos.observaciones ? `<div class="info-ticket-item" style="grid-column:1/-1;"><div class="etiqueta">OBSERVACIONES</div><div class="valor">${datos.observaciones}</div></div>` : ''}
-                ${datos.recomendaciones ? `<div class="info-ticket-item" style="grid-column:1/-1;"><div class="etiqueta">RECOMENDACIONES</div><div class="valor">${datos.recomendaciones}</div></div>` : ''}
+                ${datos.fallaEncontrada ? `<div class="info-ticket-item"><div class="etiqueta">FALLA ENCONTRADA</div><div class="valor">${escaparHtmlUsuarios(datos.fallaEncontrada)}</div></div>` : ''}
+                ${datos.pruebasRealizadas ? `<div class="info-ticket-item"><div class="etiqueta">PRUEBAS REALIZADAS</div><div class="valor">${escaparHtmlUsuarios(datos.pruebasRealizadas)}</div></div>` : ''}
+                ${datos.observaciones ? `<div class="info-ticket-item" style="grid-column:1/-1;"><div class="etiqueta">OBSERVACIONES</div><div class="valor">${escaparHtmlUsuarios(datos.observaciones)}</div></div>` : ''}
+                ${datos.recomendaciones ? `<div class="info-ticket-item" style="grid-column:1/-1;"><div class="etiqueta">RECOMENDACIONES</div><div class="valor">${escaparHtmlUsuarios(datos.recomendaciones)}</div></div>` : ''}
                 <div class="info-ticket-item">
                     <div class="etiqueta">PROGRESO</div>
                     <div class="valor">100%</div>
@@ -1003,7 +1003,7 @@ AplicacionSkyHelp.prototype.mostrarModalEditarTicket = async function(id) {
                 <div class="fila-formulario">
                     <div class="grupo-formulario">
                         <label>Categoría / Equipo *</label>
-                        <input type="text" name="categoria" value="${ticket.categoria || ''}" required>
+                        <input type="text" name="categoria" value="${escaparHtmlUsuarios(ticket.categoria || '')}" required>
                     </div>
                     <div class="grupo-formulario">
                         <label>Prioridad *</label>
@@ -1014,7 +1014,7 @@ AplicacionSkyHelp.prototype.mostrarModalEditarTicket = async function(id) {
                 </div>
                 <div class="grupo-formulario">
                     <label>Descripción *</label>
-                    <input type="text" name="descripcion" value="${ticket.descripcion || ''}" required>
+                    <input type="text" name="descripcion" value="${escaparHtmlUsuarios(ticket.descripcion || '')}" required>
                 </div>
                 <div class="grupo-formulario">
                     <label>Estado *</label>

@@ -21,12 +21,12 @@ AplicacionSkyHelp.prototype._filaAuditoria = function(a) {
             <td>
                 <div style="display:flex;align-items:center;gap:0.625rem;">
                     <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--color-primario),var(--color-rosa));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:0.8125rem;flex-shrink:0;">${(a.usuario || '?').charAt(0)}</div>
-                    <span style="font-weight:500;">${a.usuario}</span>
+                    <span style="font-weight:500;">${escaparHtmlUsuarios(a.usuario)}</span>
                 </div>
             </td>
             <td><span class="insignia-estado ${this._claseInsigniaAccion(a.tipoEvento)}">${a.tipoEvento}</span></td>
             <td><span style="font-size:0.8125rem;background:var(--gris-100);padding:0.25rem 0.625rem;border-radius:0.5rem;color:var(--gris-700);">${a.tablaAfectada}</span></td>
-            <td style="font-size:0.875rem;color:var(--gris-600);max-width:260px;">${a.descripcion}</td>
+            <td style="font-size:0.875rem;color:var(--gris-600);max-width:260px;">${escaparHtmlUsuarios(a.descripcion)}</td>
             <td style="font-size:0.8125rem;font-family:monospace;color:var(--gris-500);">${escaparHtmlUsuarios(formatearIp(a.direccionIp))}</td>
             <td>
                 <button class="btn btn-secundario" style="padding:0.375rem 0.75rem;font-size:0.8125rem;" onclick="aplicacion._verDetalleAuditoria('${a.id}')">Detalle</button>
@@ -174,13 +174,13 @@ AplicacionSkyHelp.prototype._verDetalleAuditoria = function(id) {
                 <div><label style="font-size:0.8125rem;font-weight:600;color:var(--gris-500);">Fecha y Hora</label>
                     <p style="margin-top:0.25rem;">${fecha.toLocaleDateString()} — ${fecha.toLocaleTimeString()}</p></div>
                 <div><label style="font-size:0.8125rem;font-weight:600;color:var(--gris-500);">Usuario</label>
-                    <p style="margin-top:0.25rem;">${a.usuario}</p></div>
+                    <p style="margin-top:0.25rem;">${escaparHtmlUsuarios(a.usuario)}</p></div>
                 <div><label style="font-size:0.8125rem;font-weight:600;color:var(--gris-500);">Acción</label>
                     <p style="margin-top:0.25rem;"><span class="insignia-estado ${this._claseInsigniaAccion(a.tipoEvento)}">${a.tipoEvento}</span></p></div>
                 <div><label style="font-size:0.8125rem;font-weight:600;color:var(--gris-500);">Módulo</label>
                     <p style="margin-top:0.25rem;">${a.tablaAfectada}</p></div>
                 <div style="grid-column:1/-1;"><label style="font-size:0.8125rem;font-weight:600;color:var(--gris-500);">Descripción</label>
-                    <p style="margin-top:0.25rem;color:var(--gris-700);">${a.descripcion}</p></div>
+                    <p style="margin-top:0.25rem;color:var(--gris-700);">${escaparHtmlUsuarios(a.descripcion)}</p></div>
                 <div><label style="font-size:0.8125rem;font-weight:600;color:var(--gris-500);">Dirección IP</label>
                     <p style="margin-top:0.25rem;font-family:monospace;">${escaparHtmlUsuarios(formatearIp(a.direccionIp, '— (no registrada)'))}</p></div>
                 <div><label style="font-size:0.8125rem;font-weight:600;color:var(--gris-500);">ID de registro afectado</label>

@@ -128,30 +128,42 @@ builder.Services.AddAuthentication(x =>
     x.SaveToken = true;
     x.TokenValidationParameters = new TokenValidationParameters
     {
-        ValidateIssuer = false,
-        ValidateAudience = false,
+        ValidateIssuer = true,
+        ValidateAudience = true,
         ValidateLifetime = true,
         ValidateIssuerSigningKey = true,
         ValidIssuer = jwtIssuer,
         ValidAudience = jwtAudience,
         IssuerSigningKey = new SymmetricSecurityKey(key)
     };
-    // Un usuario eliminado (borrado lógico) pierde el acceso de inmediato,
-    // aunque todavía tenga un token sin expirar.
+    // Un usuario eliminado (borrado lógico), desactivado o inexistente pierde el acceso de
+    // inmediato, aunque todavía tenga un token sin expirar.
     x.Events = new JwtBearerEvents
     {
         OnTokenValidated = async ctx =>
         {
             var idStr = ctx.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
-            if (!Guid.TryParse(idStr, out var idUsuario)) return;
+            if (!Guid.TryParse(idStr, out var idUsuario))
+            {
+                ctx.Fail("Token sin identificador de usuario.");
+                return;
+            }
 
             var db = ctx.HttpContext.RequestServices.GetRequiredService<SkyHelpContext>();
-            var eliminado = await db.Usuarios.AsNoTracking()
+            var cuenta = await db.Usuarios.AsNoTracking()
                 .Where(u => u.IdUsuario == idUsuario)
-                .Select(u => u.FechaEliminacion != null)
+                .Select(u => new { u.FechaEliminacion, u.EstadoCuenta, NombreRol = u.Rol != null ? u.Rol.NombreRol : null })
                 .FirstOrDefaultAsync();
-            if (eliminado)
+            if (cuenta == null)
+                ctx.Fail("La cuenta no existe.");
+            else if (cuenta.FechaEliminacion != null)
                 ctx.Fail("La cuenta fue eliminada.");
+            else if (!string.Equals(cuenta.EstadoCuenta?.Trim(), "Activo", StringComparison.OrdinalIgnoreCase))
+                ctx.Fail("La cuenta está inactiva.");
+            // Si el admin le cambió el rol, el token viejo (con el rol anterior) deja de servir:
+            // así un administrador degradado no conserva permisos hasta que el token expire.
+            else if (!ctx.Principal!.IsInRole(SkyHelp.Authorization.RoleClaimMapper.ToJwtRole(cuenta.NombreRol)))
+                ctx.Fail("El rol de la cuenta cambió. Inicia sesión de nuevo.");
         }
     };
 });
@@ -174,6 +186,17 @@ using (var scope = app.Services.CreateScope())
 // solo si la petición llegó desde un proxy de confianza. Todo lo que sigue (logs, auditoría, límites) ya
 // ve la IP real.
 app.UseIpRealCloudflare();
+
+// Cabeceras de seguridad básicas para la API y el frontend servido desde aquí.
+app.Use(async (context, next) =>
+{
+    var h = context.Response.Headers;
+    h["X-Content-Type-Options"] = "nosniff";
+    h["X-Frame-Options"] = "DENY";
+    h["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    h["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+    await next();
+});
 
 // Red de seguridad: cualquier excepción no controlada por un try/catch local
 // (o que se les escape) termina aquí en vez de tumbar la respuesta sin registro.

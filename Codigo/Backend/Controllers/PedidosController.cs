@@ -202,7 +202,9 @@ namespace SkyHelp.Controllers
             }
         }
 
-        [Authorize(Roles = $"{RoleNames.Administrador},{RoleNames.Usuario}")]
+        // Solo Administrador: los pedidos nacen al asignar un domiciliario (AsignarDomiciliario). Un
+        // cliente podía crear pedidos sobre tickets ajenos y cargárselos a cualquier domiciliario.
+        [Authorize(Roles = RoleNames.Administrador)]
         [HttpPost("CrearPedido")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -250,6 +252,14 @@ namespace SkyHelp.Controllers
                     var existente = await _PedidosRepository.ObtenerPedidoPorId(pedido.IdPedido);
                     if (domi == null || existente == null || existente.IdDomiciliario != domi.IdDomiciliario)
                         return Forbid();
+
+                    // El domiciliario no puede reasignar el pedido (cliente, domiciliario, ticket) ni
+                    // tocar sus fechas: eso lo fijan el admin y ConfirmarEntrega.
+                    pedido.IdUsuario = existente.IdUsuario;
+                    pedido.IdDomiciliario = existente.IdDomiciliario;
+                    pedido.IdTicket = existente.IdTicket;
+                    pedido.FechaPedido = existente.FechaPedido;
+                    pedido.FechaEntrega = existente.FechaEntrega;
                 }
 
                 var resultado = await _PedidosRepository.ActualizarPedido(pedido);

@@ -389,16 +389,16 @@ AplicacionSkyHelp.prototype.mostrarModalEditarUsuario = function(idUsuario) {
                 <div class="fila-formulario">
                     <div class="grupo-formulario">
                         <label>Nombre Completo *</label>
-                        <input type="text" name="nombreCompleto" value="${usuario.nombreCompleto || ''}" required>
+                        <input type="text" name="nombreCompleto" value="${escaparHtmlUsuarios(usuario.nombreCompleto || '')}" required>
                     </div>
                     <div class="grupo-formulario">
                         <label>Nombre Usuario *</label>
-                        <input type="text" name="nombreUsuarios" value="${usuario.nombreUsuarios || ''}" required>
+                        <input type="text" name="nombreUsuarios" value="${escaparHtmlUsuarios(usuario.nombreUsuarios || '')}" required>
                     </div>
                 </div>
                 <div class="grupo-formulario">
                     <label>Correo *</label>
-                    <input type="email" name="correo" value="${usuario.correo || ''}" required>
+                    <input type="email" name="correo" value="${escaparHtmlUsuarios(usuario.correo || '')}" required>
                 </div>
                 <div class="fila-formulario">
                     <div class="grupo-formulario">

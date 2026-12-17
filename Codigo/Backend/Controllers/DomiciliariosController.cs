@@ -47,6 +47,8 @@ namespace SkyHelp.Controllers
         }
 
         // OBTENER POR ID
+        // Solo personal: expone teléfono y correo del domiciliario.
+        [Authorize(Roles = RoleNames.Administrador + "," + RoleNames.Tecnico + "," + RoleNames.Domiciliario)]
         [HttpGet("ObtenerDomiciliarioPorID")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -106,6 +108,10 @@ namespace SkyHelp.Controllers
 
        
         // CREAR
+        // Solo Administrador. El registro de un domiciliario se crea automáticamente cuando el
+        // admin le asigna ese rol (UsuariosController.AsegurarRegistroDomiciliario); un cliente no
+        // debe poder darse de alta como domiciliario por su cuenta.
+        [Authorize(Roles = RoleNames.Administrador)]
         [HttpPost("CrearDomiciliario")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -114,11 +120,6 @@ namespace SkyHelp.Controllers
         {
             try
             {
-                // El auto-registro como domiciliario solo puede crear SU PROPIO registro; un admin
-                // puede crear el registro de cualquier usuario.
-                if (!User.IsInRole(RoleNames.Administrador))
-                    domiciliario.IDUsuario = ObtenerIdActor();
-
                 var resultado = await _domiciliariosRepository.CrearDomiciliario(domiciliario);
 
                 if (!resultado)

@@ -24,7 +24,11 @@ namespace SkyHelp.Repositories
 
         public async Task<Usuarios> ObtenerUsuarioPorCorreo(string Correo)
         {
-            return await _context.Usuarios.FirstOrDefaultAsync(x => x.Correo == Correo);
+            // Sin distinguir mayúsculas (PostgreSQL compara con mayúsculas): evita cuentas duplicadas
+            // tipo "Ana@x.com" / "ana@x.com" y que el login falle por una mayúscula.
+            if (string.IsNullOrWhiteSpace(Correo)) return null;
+            var correoNormalizado = Correo.Trim().ToLower();
+            return await _context.Usuarios.FirstOrDefaultAsync(x => x.Correo.ToLower() == correoNormalizado);
         }
 
         public async Task<List<Usuarios>> ObtenerUsuarios()

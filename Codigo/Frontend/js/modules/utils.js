@@ -139,7 +139,7 @@ AplicacionSkyHelp.prototype.mostrarDetalleCaracteristica = function(id) {
             <button class="btn-cerrar-modal" style="background:rgba(255,255,255,0.2);color:white;" onclick="aplicacion.cerrarModal()">✕</button>
         </div>
         <div class="modal-cuerpo">
-            <p style="color:var(--gris-600);line-height:1.8;margin-bottom:2rem;">${d.descripcion}</p>
+            <p style="color:var(--gris-600);line-height:1.8;margin-bottom:2rem;">${escaparHtmlUsuarios(d.descripcion)}</p>
 
             <div class="detalle-stats-banda">
                 ${statsHTML}

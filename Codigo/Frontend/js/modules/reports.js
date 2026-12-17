@@ -35,7 +35,7 @@ AplicacionSkyHelp.prototype._mostrarReporteGenerado = function(reporte) {
 
     this.abrirModal(`
         <div class="modal-encabezado">
-            <h3>${reporte.titulo}</h3>
+            <h3>${escaparHtmlUsuarios(reporte.titulo)}</h3>
             <button class="btn-cerrar-modal" onclick="aplicacion.cerrarModal()">✕</button>
         </div>
         <div class="modal-cuerpo">
@@ -84,7 +84,7 @@ AplicacionSkyHelp.prototype.obtenerContenidoReportes = async function() {
         ? '<tr><td colspan="5" style="text-align:center;color:var(--gris-400);padding:2rem;">Sin reportes recientes generados</td></tr>'
         : recientes.map(r => `
         <tr>
-            <td><strong>${r.titulo}</strong></td>
+            <td><strong>${escaparHtmlUsuarios(r.titulo)}</strong></td>
             <td style="font-size:0.8125rem;color:var(--gris-500);">${new Date(r.fechaGeneracion).toLocaleString()}</td>
             <td style="font-size:0.875rem;">${r.generadoPor}</td>
             <td><span class="insignia-estado insignia-verde">Completado</span></td>

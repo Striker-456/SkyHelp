@@ -32,10 +32,10 @@ AplicacionSkyHelp.prototype.obtenerContenidoPerfil = async function() {
                 <!-- Tarjeta avatar -->
                 <div>
                     <div class="tarjeta perfil-avatar-card">
-                        <div class="perfil-avatar-grande">${u.nombre.charAt(0)}</div>
-                        <div class="perfil-nombre">${u.nombre}</div>
+                        <div class="perfil-avatar-grande">${escaparHtmlUsuarios(u.nombre.charAt(0))}</div>
+                        <div class="perfil-nombre">${escaparHtmlUsuarios(u.nombre)}</div>
                         <div class="perfil-rol-badge">${rolIcono[u.rol] || '👤'} ${u.rol}</div>
-                        <div class="perfil-correo">${u.correo}</div>
+                        <div class="perfil-correo">${escaparHtmlUsuarios(u.correo)}</div>
                         <div class="perfil-stats-mini">
                             <div class="perfil-stat-mini">
                                 <div class="perfil-stat-num">${totalTickets}</div>
@@ -58,7 +58,7 @@ AplicacionSkyHelp.prototype.obtenerContenidoPerfil = async function() {
                             <div class="grupo-formulario">
                                 <label>Nombre Completo</label>
                                 <div style="display:flex;gap:0.75rem;align-items:center;">
-                                    <input type="text" value="${u.nombre}" disabled style="flex:1;opacity:0.7;">
+                                    <input type="text" value="${escaparHtmlUsuarios(u.nombre)}" disabled style="flex:1;opacity:0.7;">
                                     <button type="button" class="btn btn-secundario" style="padding:0.5rem 1rem;font-size:0.8125rem;" onclick="aplicacion.mostrarModalCambiarNombre()">Editar</button>
                                 </div>
                             </div>
@@ -72,14 +72,14 @@ AplicacionSkyHelp.prototype.obtenerContenidoPerfil = async function() {
                             <div class="grupo-formulario">
                                 <label>Correo Electrónico</label>
                                 <div style="display:flex;gap:0.75rem;align-items:center;">
-                                    <input type="email" value="${u.correo}" disabled style="flex:1;opacity:0.7;">
+                                    <input type="email" value="${escaparHtmlUsuarios(u.correo)}" disabled style="flex:1;opacity:0.7;">
                                     <button type="button" class="btn btn-secundario" style="padding:0.5rem 1rem;font-size:0.8125rem;" onclick="aplicacion.mostrarModalCambiarCorreo()">Editar</button>
                                 </div>
                             </div>
                             <div class="grupo-formulario">
                                 <label>Teléfono</label>
                                 <form onsubmit="aplicacion.guardarPerfil(event)">
-                                    <input type="tel" name="telefono" value="${u.telefono || ''}" placeholder="+57 300 123 4567">
+                                    <input type="tel" name="telefono" value="${escaparHtmlUsuarios(u.telefono || '')}" placeholder="+57 300 123 4567">
                                 </form>
                             </div>
                         </div>

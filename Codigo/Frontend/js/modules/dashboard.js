@@ -84,11 +84,11 @@ AplicacionSkyHelp.prototype.obtenerContenidoDashboard = async function() {
                                 return `
                                 <tr>
                                     <td><strong>${numero}</strong></td>
-                                    <td>${ticket.categoria || ''}</td>
-                                    <td>${ticket.descripcion || ''}</td>
-                                    <td>${getNombreCliente(ticket.idUsuario)}</td>
+                                    <td>${escaparHtmlUsuarios(ticket.categoria || '')}</td>
+                                    <td>${escaparHtmlUsuarios(ticket.descripcion || '')}</td>
+                                    <td>${escaparHtmlUsuarios(getNombreCliente(ticket.idUsuario))}</td>
                                     <td><span class="insignia-estado ${this.obtenerClaseInsigniaEstado(estadoNombre)}">${estadoNombre}</span></td>
-                                    <td><span class="insignia-estado ${this.obtenerClaseInsigniaPrioridad(ticket.prioridad)}">${ticket.prioridad || ''}</span></td>
+                                    <td><span class="insignia-estado ${this.obtenerClaseInsigniaPrioridad(ticket.prioridad)}">${escaparHtmlUsuarios(ticket.prioridad || '')}</span></td>
                                     <td>
                                         <div class="acciones-ticket">
                                             <button class="btn btn-primario" style="padding:0.5rem 1rem;font-size:0.8125rem;" onclick="aplicacion.verDetalleTicket('${id}')">Ver</button>
@@ -218,12 +218,12 @@ AplicacionSkyHelp.prototype.obtenerDashboardCliente = async function() {
                     </div>
                     <span class="insignia-estado ${this.obtenerClaseInsigniaEstado(getEstado(ticketActivo.idEstado))}">${getEstado(ticketActivo.idEstado)}</span>
                 </div>
-                <div class="cli-ticket-activo-equipo">${ticketActivo.categoria || ''}</div>
-                <div class="cli-ticket-activo-problema">${ticketActivo.descripcion || ''}</div>
+                <div class="cli-ticket-activo-equipo">${escaparHtmlUsuarios(ticketActivo.categoria || '')}</div>
+                <div class="cli-ticket-activo-problema">${escaparHtmlUsuarios(ticketActivo.descripcion || '')}</div>
                 <div class="cli-ticket-activo-footer">
                     <div class="cli-tecnico-info">
                         <div class="cli-tecnico-avatar">T</div>
-                        <span>Prioridad: ${ticketActivo.prioridad || '—'}</span>
+                        <span>Prioridad: ${escaparHtmlUsuarios(ticketActivo.prioridad || '—')}</span>
                     </div>
                     <div class="cli-ticket-acciones">
                         <button class="cli-btn-ver" onclick="event.stopPropagation();aplicacion.verDetalleTicket('${ticketActivo.idTicket||ticketActivo.id}')">
@@ -367,7 +367,7 @@ AplicacionSkyHelp.prototype.obtenerDashboardDomiciliario = async function() {
                             <div class="dom-entrega-tipo-badge">📦 Pedido #${entrega.numeroPedido}</div>
                             <div class="dom-entrega-body">
                                 <div class="dom-entrega-top">
-                                    <span class="dom-entrega-equipo">${entrega.descripcionTicket || entrega.categoriaTicket || ''}</span>
+                                    <span class="dom-entrega-equipo">${escaparHtmlUsuarios(entrega.descripcionTicket || entrega.categoriaTicket || '')}</span>
                                     <span class="insignia-estado insignia-azul">${getEstado(entrega.idEstadoTicket)}</span>
                                 </div>
                                 <div class="dom-entrega-acciones">
@@ -434,10 +434,10 @@ AplicacionSkyHelp.prototype.mostrarTicketsClientePorFiltro = function(filtro) {
                                 <strong>${ticket.numeroTicket ? `#${ticket.numeroTicket}` : (ticket.idTicket || ticket.id || '').substring(0, 8)}</strong>
                                 <span class="insignia-estado ${claseEstado}">${estadoNombre}</span>
                             </div>
-                            <div class="ticket-item-categoria">${ticket.categoria || ''}</div>
-                            <div class="ticket-item-descripcion">${ticket.descripcion || ''}</div>
+                            <div class="ticket-item-categoria">${escaparHtmlUsuarios(ticket.categoria || '')}</div>
+                            <div class="ticket-item-descripcion">${escaparHtmlUsuarios(ticket.descripcion || '')}</div>
                             <div class="ticket-item-footer">
-                                <span class="insignia-prioridad ${clasePrioridad}">${ticket.prioridad || ''}</span>
+                                <span class="insignia-prioridad ${clasePrioridad}">${escaparHtmlUsuarios(ticket.prioridad || '')}</span>
                                 <span class="ticket-item-fecha">${new Date(ticket.fechaCreacion).toLocaleDateString('es-ES')}</span>
                             </div>
                         </div>
@@ -499,11 +499,11 @@ AplicacionSkyHelp.prototype.verDetalleTicketDomiciliario = async function(idTick
                     </div>
                     <div class="info-ticket-item">
                         <div class="etiqueta">CATEGORÍA</div>
-                        <div class="valor">${ticket.categoria || '—'}</div>
+                        <div class="valor">${escaparHtmlUsuarios(ticket.categoria || '—')}</div>
                     </div>
                     <div class="info-ticket-item">
                         <div class="etiqueta">DESCRIPCIÓN</div>
-                        <div class="valor">${ticket.descripcion || '—'}</div>
+                        <div class="valor">${escaparHtmlUsuarios(ticket.descripcion || '—')}</div>
                     </div>
                     <div class="info-ticket-item">
                         <div class="etiqueta">CLIENTE</div>
@@ -511,7 +511,7 @@ AplicacionSkyHelp.prototype.verDetalleTicketDomiciliario = async function(idTick
                     </div>
                     <div class="info-ticket-item" style="grid-column:1 / -1;">
                         <div class="etiqueta">DIRECCIÓN DE ENTREGA</div>
-                        <div class="valor">${entrega?.direccionEntrega || 'Sin dirección registrada'}</div>
+                        <div class="valor">${escaparHtmlUsuarios(entrega?.direccionEntrega || 'Sin dirección registrada')}</div>
                     </div>
                     <div class="info-ticket-item">
                         <div class="etiqueta">ESTADO</div>
@@ -519,7 +519,7 @@ AplicacionSkyHelp.prototype.verDetalleTicketDomiciliario = async function(idTick
                     </div>
                     <div class="info-ticket-item">
                         <div class="etiqueta">PRIORIDAD</div>
-                        <div class="valor"><span class="insignia-prioridad ${clasePrioridad}">${ticket.prioridad || '—'}</span></div>
+                        <div class="valor"><span class="insignia-prioridad ${clasePrioridad}">${escaparHtmlUsuarios(ticket.prioridad || '—')}</span></div>
                     </div>
                     <div class="info-ticket-item">
                         <div class="etiqueta">FECHA DE CREACIÓN</div>

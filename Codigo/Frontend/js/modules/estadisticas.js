@@ -156,7 +156,7 @@ AplicacionSkyHelp.prototype.obtenerContenidoEstadisticas = async function(desde,
                 ${r.ticketsPorPrioridad.map(d => `
                 <div style="margin-bottom:1rem;">
                     <div style="display:flex;justify-content:space-between;margin-bottom:0.375rem;font-size:0.875rem;">
-                        <span style="color:var(--gris-700);font-weight:500;">${d.prioridad}</span>
+                        <span style="color:var(--gris-700);font-weight:500;">${escaparHtmlUsuarios(d.prioridad)}</span>
                         <span style="font-weight:700;color:var(--gris-900);">${d.total}</span>
                     </div>
                     <div style="background:var(--gris-100);border-radius:999px;height:10px;overflow:hidden;">

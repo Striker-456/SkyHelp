@@ -141,7 +141,14 @@ namespace SkyHelp.Controllers
                     if (rolCliente == null)
                         return StatusCode(StatusCodes.Status500InternalServerError, "No se encontró el rol Cliente.");
                     usuario.IdRol = rolCliente.IDRol;
+                    // El auto-registro siempre crea cuentas activas y sin borrado lógico.
+                    usuario.EstadoCuenta = "Activo";
+                    usuario.FechaEliminacion = null;
                 }
+
+                var errorClave = PasswordPolicy.Validar(usuario.Contrasena);
+                if (errorClave != null)
+                    return BadRequest(errorClave);
 
                 // Correo único (sin distinguir mayúsculas): responder 400 en vez de dejar que el
                 // índice único de la BD lance una excepción (500).
@@ -175,17 +182,23 @@ namespace SkyHelp.Controllers
         {
             try
             {
-                var correo = User.Identity?.Name;
-                if (string.IsNullOrEmpty(correo))
+                // Por Id (inmutable), no por el correo del token: tras un cambio de correo, otro
+                // usuario podría registrarse con el correo viejo y el token antiguo apuntaría a él.
+                var idActor = ObtenerIdActor(Guid.Empty);
+                if (idActor == Guid.Empty)
                     return Unauthorized();
 
-                var usuario = await _UsuariosRepository.ObtenerUsuarioPorCorreo(correo);
+                var usuario = await _UsuariosRepository.ObtenerUsuario(idActor);
                 if (usuario == null)
                     return NotFound("Usuario no encontrado.");
 
                 // Verificar contraseña actual
                 if (!Seguridad.Verificar(request.ContrasenaActual, usuario.Contrasena))
                     return BadRequest("Contraseña actual inválida.");
+
+                var errorClave = PasswordPolicy.Validar(request.NuevaContrasena);
+                if (errorClave != null)
+                    return BadRequest(errorClave);
 
                 usuario.Contrasena = request.NuevaContrasena;
                 var resultado = await _UsuariosRepository.ActualizarUsuario(usuario);
@@ -209,11 +222,13 @@ namespace SkyHelp.Controllers
         {
             try
             {
-                var correo = User.Identity?.Name;
-                if (string.IsNullOrEmpty(correo))
+                // Por Id (inmutable), no por el correo del token: tras un cambio de correo, otro
+                // usuario podría registrarse con el correo viejo y el token antiguo apuntaría a él.
+                var idActor = ObtenerIdActor(Guid.Empty);
+                if (idActor == Guid.Empty)
                     return Unauthorized();
 
-                var usuario = await _UsuariosRepository.ObtenerUsuarioPorCorreo(correo);
+                var usuario = await _UsuariosRepository.ObtenerUsuario(idActor);
                 if (usuario == null)
                     return NotFound("Usuario no encontrado.");
 
@@ -255,17 +270,24 @@ namespace SkyHelp.Controllers
         {
             try
             {
-                var correo = User.Identity?.Name;
-                if (string.IsNullOrEmpty(correo))
+                // Por Id (inmutable), no por el correo del token: tras un cambio de correo, otro
+                // usuario podría registrarse con el correo viejo y el token antiguo apuntaría a él.
+                var idActor = ObtenerIdActor(Guid.Empty);
+                if (idActor == Guid.Empty)
                     return Unauthorized();
 
-                var usuario = await _UsuariosRepository.ObtenerUsuarioPorCorreo(correo);
+                var usuario = await _UsuariosRepository.ObtenerUsuario(idActor);
                 if (usuario == null)
                     return NotFound("Usuario no encontrado.");
 
                 // Verificar contraseña
                 if (!Seguridad.Verificar(request.Contrasena, usuario.Contrasena))
                     return BadRequest("Contraseña inválida.");
+
+                request.NuevoCorreo = request.NuevoCorreo?.Trim() ?? string.Empty;
+                if (!new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(request.NuevoCorreo)
+                    || request.NuevoCorreo.Length > 50)
+                    return BadRequest("El correo no es válido.");
 
                 // Verificar que el nuevo correo no exista
                 var usuarioExistente = await _UsuariosRepository.ObtenerUsuarioPorCorreo(request.NuevoCorreo);
@@ -315,6 +337,13 @@ namespace SkyHelp.Controllers
                 var duenoCorreo = await _UsuariosRepository.ObtenerUsuarioPorCorreo(usuario.Correo);
                 if (duenoCorreo != null && duenoCorreo.IdUsuario != usuario.IdUsuario)
                     return BadRequest("El correo ya está registrado.");
+
+                if (!string.IsNullOrWhiteSpace(usuario.Contrasena))
+                {
+                    var errorClave = PasswordPolicy.Validar(usuario.Contrasena);
+                    if (errorClave != null)
+                        return BadRequest(errorClave);
+                }
 
                 // Crear objeto Usuarios para actualizar
                 var usuarioActualizado = new Usuarios
@@ -454,7 +483,7 @@ namespace SkyHelp.Controllers
                 existente.NombreUsuarios = perfilRequest.NombreUsuarios;
                 existente.NombreCompleto = perfilRequest.NombreCompleto;
                 existente.Telefono = perfilRequest.Telefono;
-                existente.EstadoCuenta = perfilRequest.EstadoCuenta;
+                // EstadoCuenta NO se toma de la petición: solo un Administrador activa/desactiva cuentas.
 
                 // Crear un objeto Usuarios para pasar al repositorio
                 var usuarioActualizado = new Usuarios

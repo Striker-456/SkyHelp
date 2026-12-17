@@ -17,9 +17,9 @@ AplicacionSkyHelp.prototype.obtenerContenidoHistorial = async function() {
             <tr>
                 <td><strong>#${en.numeroPedido}</strong></td>
                 <td>${en.fechaEntrega ? new Date(en.fechaEntrega).toLocaleDateString() : ''}</td>
-                <td>${en.descripcionTicket || ''}</td>
-                <td>${en.clienteNombre || ''}</td>
-                <td>${en.direccionEntrega || '—'}</td>
+                <td>${escaparHtmlUsuarios(en.descripcionTicket || '')}</td>
+                <td>${escaparHtmlUsuarios(en.clienteNombre || '')}</td>
+                <td>${escaparHtmlUsuarios(en.direccionEntrega || '—')}</td>
                 <td><span class="insignia-estado insignia-verde">${en.estadoPedido || ''}</span></td>
             </tr>
         `).join('');

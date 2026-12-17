@@ -18,19 +18,49 @@ namespace SkyHelp.Controllers
         private readonly IDomiciliariosRepository _domiciliariosRepository;
         private readonly IProgresoTicketsRepository _progresoTicketsRepository;
         private readonly IAuditoriaService _auditoriaService;
+        private readonly IEstadosTicketsRepository _estadosTicketsRepository;
+        private readonly ILogger<TicketsController> _logger;
+
+        private const string EstadoPendiente = "Pendiente";
+
+        // Estados a los que cada rol (distinto de Administrador) puede mover un ticket que gestiona.
+        // El cliente (Usuario) no cambia estados: solo lo hace el personal que atiende el servicio.
+        private static readonly Dictionary<string, string[]> EstadosPermitidosPorRol = new()
+        {
+            [RoleNames.Tecnico] = new[] { "Abierto", "Pendiente" },
+            [RoleNames.Domiciliario] = new[] { "En preparacion", "En ruta" },
+        };
 
         public TicketsController(
             ITicketsRepository ticketsRepository,
             ITecnicosRepository tecnicosRepository,
             IDomiciliariosRepository domiciliariosRepository,
             IProgresoTicketsRepository progresoTicketsRepository,
-            IAuditoriaService auditoriaService)
+            IAuditoriaService auditoriaService,
+            IEstadosTicketsRepository estadosTicketsRepository,
+            ILogger<TicketsController> logger)
         {
             _ticketsRepository = ticketsRepository;
             _tecnicosRepository = tecnicosRepository;
             _domiciliariosRepository = domiciliariosRepository;
             _progresoTicketsRepository = progresoTicketsRepository;
             _auditoriaService = auditoriaService;
+            _estadosTicketsRepository = estadosTicketsRepository;
+            _logger = logger;
+        }
+
+        private bool PuedeAsignarEstado(string nombreEstado)
+        {
+            if (User.IsInRole(RoleNames.Administrador)) return true;
+            return EstadosPermitidosPorRol.Any(par =>
+                User.IsInRole(par.Key) &&
+                par.Value.Contains(nombreEstado.Trim(), StringComparer.OrdinalIgnoreCase));
+        }
+
+        private async Task<Guid?> ObtenerIdEstadoPorNombreAsync(string nombre)
+        {
+            var estados = await _estadosTicketsRepository.ObtenerEstadosTickets();
+            return estados?.FirstOrDefault(e => string.Equals(e.NombreEstado?.Trim(), nombre, StringComparison.OrdinalIgnoreCase))?.IdEstado;
         }
 
 
@@ -157,6 +187,45 @@ namespace SkyHelp.Controllers
         {
             try
             {
+                if (ticket == null)
+                    return BadRequest("El ticket no es válido.");
+
+                // Solo el Administrador decide dueño, técnico, domiciliario y estado. Para cualquier
+                // otro rol el servidor fija esos campos: el ticket es siempre de quien lo crea, nace
+                // sin asignaciones y en estado "Pendiente" (no se confía en lo que mande el cliente).
+                if (!User.IsInRole(RoleNames.Administrador))
+                {
+                    var idActor = ObtenerIdActor();
+                    if (idActor == Guid.Empty)
+                        return Unauthorized();
+
+                    var idPendiente = await ObtenerIdEstadoPorNombreAsync(EstadoPendiente);
+                    if (idPendiente == null)
+                        return StatusCode(StatusCodes.Status500InternalServerError, "No se encontró el estado Pendiente.");
+
+                    ticket = new Tickets
+                    {
+                        Descripcion = ticket.Descripcion,
+                        Categoria = ticket.Categoria,
+                        Prioridad = ticket.Prioridad,
+                        DireccionEntrega = ticket.DireccionEntrega,
+                        IdUsuario = idActor,
+                        IdEstado = idPendiente.Value,
+                        IdTecnico = null,
+                        IdDomiciliario = null,
+                        FechaCreacion = DateTime.Now
+                    };
+                }
+                else
+                {
+                    // Incluso para el admin: Id, número y fechas de cierre/diagnóstico los genera el servidor.
+                    ticket.IdTicket = Guid.NewGuid();
+                    ticket.NumeroTicket = 0;
+                    ticket.FechaCreacion = DateTime.Now;
+                    ticket.FechaCierre = null;
+                    ticket.FechaDiagnostico = null;
+                }
+
                 var resultado = await _ticketsRepository.CrearTicket(ticket);
                 if (!resultado)
                     return BadRequest("No se pudo crear el ticket.");
@@ -198,9 +267,8 @@ namespace SkyHelp.Controllers
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Error en ActualizarTicket: {ex.Message}");
-                System.Diagnostics.Debug.WriteLine($"Stack: {ex.StackTrace}");
-                return StatusCode(StatusCodes.Status500InternalServerError, $"Error: {ex.Message}");
+                _logger.LogError(ex, "Error al actualizar el domiciliario del ticket {IdTicket}", request?.IdTicket);
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error al actualizar el domiciliario del ticket.");
             }
         }
 
@@ -222,6 +290,14 @@ namespace SkyHelp.Controllers
                 if (!await PuedeGestionarTicket(ticketExistente))
                     return Forbid();
 
+                var estadoDestino = await _estadosTicketsRepository.ObtenerEstadoTicketPorID(request.IdEstado);
+                if (estadoDestino == null)
+                    return BadRequest("El estado no es válido.");
+
+                // Cada rol solo puede mover el ticket a ciertos estados (el Administrador, a cualquiera).
+                if (!PuedeAsignarEstado(estadoDestino.NombreEstado))
+                    return Forbid();
+
                 // Usar SQL directo para actualizar solo el estado
                 var resultado = await _ticketsRepository.ActualizarEstadoTicket(request.IdTicket, request.IdEstado);
                 if (!resultado)
@@ -233,8 +309,8 @@ namespace SkyHelp.Controllers
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Error en ActualizarEstadoTicket: {ex.Message}");
-                return StatusCode(StatusCodes.Status500InternalServerError, $"Error: {ex.Message}");
+                _logger.LogError(ex, "Error al actualizar el estado del ticket {IdTicket}", request?.IdTicket);
+                return StatusCode(StatusCodes.Status500InternalServerError, "Error al actualizar el estado del ticket.");
             }
         }
 
@@ -474,8 +550,8 @@ namespace SkyHelp.Controllers
 
         // Edición real de Categoría/Prioridad/Descripción — antes el modal "Editar Ticket" recolectaba
         // estos campos pero nunca llegaban a persistirse (el único endpoint que existía solo tocaba
-        // IdDomiciliario).
-        [Authorize]
+        // IdDomiciliario). Solo Administrador: si no, el cliente dueño podría, p. ej., subirse la prioridad.
+        [Authorize(Roles = RoleNames.Administrador)]
         [HttpPut("ActualizarDetallesTicket")]
         public async Task<IActionResult> ActualizarDetallesTicket([FromBody] ActualizarDetallesTicketRequest request)
         {
