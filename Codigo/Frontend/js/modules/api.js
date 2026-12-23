@@ -295,6 +295,23 @@ const Api = {
         return this.requestBlob(`/api/reportes/${rutas[formato]}/${idReporte}`);
     },
 
+    // Asistente Sky (RAG). No usa request(): ante un 401 aquella recarga la página de inmediato,
+    // y el chat necesita el código de estado para mostrar su propio aviso antes de cerrar sesión.
+    // Los errores llegan como texto plano; el Error lleva el código en error.status.
+    async preguntarSky(pregunta) {
+        const respuesta = await fetch(`${API_BASE}/api/Rag/preguntar`, {
+            method: 'POST',
+            headers: this.headers(),
+            body: JSON.stringify({ pregunta })
+        });
+        if (!respuesta.ok) {
+            const error = new Error(await this.mensajeError(respuesta));
+            error.status = respuesta.status;
+            throw error;
+        }
+        return respuesta.json();
+    },
+
     // Estadísticas
     getResumenEstadisticas(desde, hasta) {
         const params = new URLSearchParams();

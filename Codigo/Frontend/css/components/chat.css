@@ -1,0 +1,338 @@
+/* ===== Asistente Sky (chat RAG) ===== */
+/* z-index 900: por encima del encabezado y la barra lateral, por debajo de modales (1000),
+   toasts (1001) y la pantalla de carga (9999). */
+
+.chat-sky[hidden],
+.chat-sky-panel[hidden],
+.chat-sky-sugerencias[hidden],
+.chat-sky-error-entrada[hidden] {
+  display: none !important;
+}
+
+/* Botón flotante */
+.chat-sky-boton {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 900;
+  width: 56px;
+  height: 56px;
+  border: none;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color-primario-oscuro), var(--color-rosa-oscuro));
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--sombra-xl);
+  transition: var(--transicion);
+}
+
+.chat-sky-boton:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: var(--sombra-2xl);
+}
+
+.chat-sky-boton:focus-visible,
+.chat-sky-cerrar:focus-visible,
+.chat-sky-enviar:focus-visible,
+.chat-sky-chip:focus-visible {
+  outline: 3px solid var(--color-azul);
+  outline-offset: 2px;
+}
+
+/* Panel */
+.chat-sky-panel {
+  position: fixed;
+  right: 1.5rem;
+  bottom: calc(1.5rem + 56px + 0.75rem);
+  z-index: 900;
+  width: 340px;
+  height: min(540px, calc(100vh - 8rem));
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  color: var(--gris-900);
+  border: 1px solid var(--gris-200);
+  border-radius: 1rem;
+  box-shadow: var(--sombra-2xl);
+  overflow: hidden;
+  animation: chat-sky-entrar 0.2s ease-out;
+}
+
+@keyframes chat-sky-entrar {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Cabecera */
+.chat-sky-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  background: linear-gradient(135deg, var(--color-primario-oscuro), var(--color-rosa-oscuro));
+  color: #ffffff;
+}
+
+.chat-sky-avatar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.chat-sky-titulos { flex: 1; min-width: 0; }
+
+.chat-sky-titulo {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0;
+  color: inherit;
+}
+
+.chat-sky-subtitulo {
+  font-size: 0.78rem;
+  margin: 0;
+  opacity: 0.9;
+}
+
+.chat-sky-cerrar {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--transicion);
+}
+
+.chat-sky-cerrar:hover { background: rgba(255, 255, 255, 0.2); }
+
+/* Mensajes */
+.chat-sky-mensajes {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  background: var(--gris-50);
+  overscroll-behavior: contain;
+}
+
+.chat-sky-burbuja {
+  max-width: 85%;
+  padding: 0.6rem 0.85rem;
+  border-radius: 1rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.chat-sky-burbuja--usuario {
+  align-self: flex-end;
+  background: var(--color-primario-oscuro);
+  color: #ffffff;
+  border-bottom-right-radius: 0.3rem;
+  white-space: pre-wrap;
+}
+
+.chat-sky-burbuja--sky {
+  align-self: flex-start;
+  background: #ffffff;
+  color: var(--gris-800);
+  border: 1px solid var(--gris-200);
+  border-bottom-left-radius: 0.3rem;
+}
+
+.chat-sky-burbuja--error {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+/* typography.css da color, tamaño e interlineado a todo <p>: aquí se heredan de la burbuja. */
+.chat-sky-subtitulo,
+.chat-sky-contenido p { color: inherit; }
+.chat-sky-contenido p { margin: 0; font-size: inherit; line-height: inherit; }
+.chat-sky-contenido p + p,
+.chat-sky-contenido p + ul,
+.chat-sky-contenido p + ol,
+.chat-sky-contenido ul + p,
+.chat-sky-contenido ol + p { margin-top: 0.5rem; }
+.chat-sky-contenido ul,
+.chat-sky-contenido ol { margin: 0.25rem 0 0; padding-left: 1.25rem; }
+.chat-sky-contenido li + li { margin-top: 0.2rem; }
+.chat-sky-contenido strong { font-weight: 700; }
+
+.chat-sky-fuentes {
+  margin: 0.45rem 0 0;
+  font-size: 0.72rem;
+  color: var(--gris-500);
+}
+
+/* Indicador "Sky está escribiendo…" */
+.chat-sky-escribiendo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--gris-500);
+  font-style: italic;
+}
+
+.chat-sky-puntos { display: inline-flex; gap: 3px; }
+
+.chat-sky-puntos span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: chat-sky-punto 1.2s infinite ease-in-out;
+}
+
+.chat-sky-puntos span:nth-child(2) { animation-delay: 0.15s; }
+.chat-sky-puntos span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes chat-sky-punto {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40%           { opacity: 1;    transform: translateY(-3px); }
+}
+
+/* Sugerencias */
+.chat-sky-sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.6rem 1rem 0;
+  background: var(--gris-50);
+}
+
+.chat-sky-chip {
+  border: 1px solid var(--color-primario-claro);
+  background: #ffffff;
+  color: var(--color-primario-oscuro);
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: var(--transicion);
+}
+
+.chat-sky-chip:hover:not(:disabled) {
+  background: var(--color-primario-oscuro);
+  border-color: var(--color-primario-oscuro);
+  color: #ffffff;
+}
+
+.chat-sky-chip:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Pie */
+.chat-sky-pie {
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--gris-200);
+  background: #ffffff;
+}
+
+.chat-sky-error-entrada {
+  margin: 0 0 0.4rem;
+  font-size: 0.78rem;
+  color: #b91c1c;
+}
+
+.chat-sky-fila-entrada {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.chat-sky-entrada {
+  flex: 1;
+  resize: none;
+  min-height: 40px;
+  max-height: 120px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--gris-300);
+  border-radius: 0.75rem;
+  background: #ffffff;
+  color: var(--gris-900);
+  font-family: inherit;
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.chat-sky-entrada:focus {
+  outline: none;
+  border-color: var(--color-primario);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+}
+
+.chat-sky-entrada[aria-invalid="true"] { border-color: #b91c1c; }
+
+.chat-sky-enviar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-primario-oscuro);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--transicion);
+}
+
+.chat-sky-enviar:hover:not(:disabled) { background: var(--color-rosa-oscuro); }
+.chat-sky-enviar:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ===== Modo oscuro ===== */
+body.modo-oscuro .chat-sky-panel { background: #1e293b; border-color: #334155; color: #f1f5f9; }
+body.modo-oscuro .chat-sky-mensajes,
+body.modo-oscuro .chat-sky-sugerencias { background: #0f172a; }
+body.modo-oscuro .chat-sky-burbuja--sky { background: #1e293b; border-color: #334155; color: #e2e8f0; }
+body.modo-oscuro .chat-sky-burbuja--error { background: rgba(239, 68, 68, 0.14); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+body.modo-oscuro .chat-sky-fuentes,
+body.modo-oscuro .chat-sky-escribiendo { color: #94a3b8; }
+body.modo-oscuro .chat-sky-chip { background: #1e293b; border-color: #475569; color: #fca5a5; }
+body.modo-oscuro .chat-sky-chip:hover:not(:disabled) { background: var(--color-primario-oscuro); border-color: var(--color-primario-oscuro); color: #ffffff; }
+body.modo-oscuro .chat-sky-pie { background: #1e293b; border-top-color: #334155; }
+body.modo-oscuro .chat-sky-entrada { background: #0f172a; border-color: #475569; color: #f1f5f9; }
+body.modo-oscuro .chat-sky-entrada::placeholder { color: #64748b; }
+body.modo-oscuro .chat-sky-error-entrada { color: #fca5a5; }
+
+/* ===== Móvil ===== */
+@media (max-width: 640px) {
+  .chat-sky-boton { right: 1rem; bottom: 1rem; }
+
+  .chat-sky-panel {
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: calc(1rem + 56px + 0.5rem);
+    width: auto;
+    height: calc(100vh - 7rem);
+    height: calc(100dvh - 7rem);
+  }
+
+  /* 16px evita el zoom automático de iOS al enfocar el campo */
+  .chat-sky-entrada { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-sky-panel,
+  .chat-sky-puntos span { animation: none; }
+  .chat-sky-boton { transition: none; }
+}

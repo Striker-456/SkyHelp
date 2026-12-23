@@ -40,6 +40,11 @@ namespace SkyHelp.Context
             services.AddHttpClient(SmtpEmailService.ClienteHttpBrevo, c => c.Timeout = TimeSpan.FromSeconds(20));
             services.AddScoped<IEmailService, SmtpEmailService>();
             services.AddScoped<IPasswordResetService, PasswordResetService>();
+                        // ------------------------------------------------- Asistente RAG
+            services.AddHttpClient(RagService.ClienteHttp, c => c.Timeout = TimeSpan.FromSeconds(20));
+            services.AddHttpClient(GeminiService.ClienteHttp, c => c.Timeout = TimeSpan.FromSeconds(40));
+            services.AddScoped<IGeminiService, GeminiService>();
+            services.AddScoped<IRagService, RagService>();
 
             return services;
             

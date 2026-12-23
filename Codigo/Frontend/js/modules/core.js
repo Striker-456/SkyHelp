@@ -70,6 +70,11 @@ class AplicacionSkyHelp {
                 }, 100);
             }
         }
+
+        // Asistente Sky: solo dentro de la aplicación con sesión iniciada (se limpia al salir).
+        if (typeof ChatSky !== 'undefined') {
+            ChatSky.sincronizar(this.vistaActual === 'aplicacion' && !!this.usuarioActual);
+        }
     }
     
     mostrarInicio() {

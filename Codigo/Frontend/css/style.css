@@ -68,4 +68,7 @@
 /* Logs del sistema */
 @import url('components/logs.css');
 
+/* Asistente Sky (chat) */
+@import url('components/chat.css');
+
 @import url('components/darkmode.css');
