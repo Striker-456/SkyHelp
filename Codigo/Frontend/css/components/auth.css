@@ -328,6 +328,11 @@
 
 /* Si la imagen no carga, el contenedor vuelve al estilo original y
    muestra la inicial mediante ::after para no dejar un hueco vacío. */
+.logo-icono.logo-icono--respaldo,
+body.modo-oscuro .logo-icono.logo-icono--respaldo {
+  background: linear-gradient(135deg, var(--color-primario) 0%, var(--color-rosa) 100%);
+}
+
 .logo-icono--respaldo::after {
   content: 'S';
   position: absolute;
@@ -452,10 +457,11 @@ body.modo-oscuro #pagina-recuperar .logo-texto {
   background-clip: text;
 }
 
-/* Contenedor del logo: sin fondo blanco cuando la imagen es transparente */
+/* Contenedor del logo en oscuro: el emblema granate apenas contrasta con el fondo azul
+   marino, así que se mantiene la tarjeta clara (sin halo) para que se lea igual que en claro. */
 body.modo-oscuro .logo-icono {
-  background: transparent;
-  box-shadow: none;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
 }
 
 

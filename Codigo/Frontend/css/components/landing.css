@@ -114,27 +114,33 @@
   gap: 0.75rem;
 }
 
+/* El logo es un emblema detallado que llega casi al borde de la imagen: se muestra sobre
+   una tarjeta blanca con relleno interior para que las esquinas redondeadas no lo recorten,
+   y con una sombra neutra sutil (el degradado de marca queda solo para el respaldo "S"). */
 .logo-icono {
-  width: 48px;
-  height: 48px;
-  background: linear-gradient(
-    135deg,
-    var(--color-primario) 0%,
-    var(--color-rosa) 100%
-  );
-  border-radius: 1rem;
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  padding: 3px;
+  background: #ffffff;
+  border-radius: 0.875rem;
   display: flex;
   align-items: center;
   justify-content: center;
   color: white;
   font-weight: 800;
   font-size: 1.5rem;
-  box-shadow: 0 8px 16px rgba(239, 68, 68, 0.4);
+  box-shadow:
+    0 1px 3px rgba(15, 23, 42, 0.12),
+    0 0 0 1px rgba(15, 23, 42, 0.06);
 }
 
 .logo-texto {
   font-size: 1.75rem;
   font-weight: 800;
+  /* Con background-clip: text el degradado solo pinta dentro de la caja: 1.25 deja
+     espacio a los trazos de la "y" y la "p" sin descentrar el texto respecto al ícono. */
+  line-height: 1.25;
   background: linear-gradient(
     135deg,
     var(--color-primario) 0%,
@@ -144,6 +150,12 @@
   -webkit-text-fill-color: transparent;
   background-clip: text;
   letter-spacing: -0.02em;
+}
+
+@media (max-width: 640px) {
+  .logo { gap: 0.6rem; }
+  .logo-icono { width: 44px; height: 44px; border-radius: 0.75rem; }
+  .logo-texto { font-size: 1.5rem; }
 }
 
 .hero {
